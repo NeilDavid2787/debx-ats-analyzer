@@ -3,6 +3,7 @@
 import React, { useState } from 'react';
 import { SmartATSScoring } from './utils/smartATSScoring';
 import { analyzeResumeWithONet, getIndustryKeywords, type ONetKeywordAnalysis } from './utils/onetService';
+import { TechKeywordParser } from './utils/techKeywordParser';
 import mammoth from 'mammoth';
 
 // Simple arrays for industries and roles
@@ -365,7 +366,7 @@ export default function Home() {
       console.log('Starting analysis with:', { resumeText, role, industry, experienceLevel });
       
       const csvData = await loadCSVData();
-      await SmartATSScoring.initialize(csvData);
+      await SmartATSScoring.initialize();
       const analysis = await SmartATSScoring.analyzeResume(
         resumeText,
         role,
@@ -982,7 +983,7 @@ export default function Home() {
                   placeholder="Paste your resume content here..."
                   value={resumeText}
                   onChange={(e) => setResumeText(e.target.value)}
-                  className="w-full h-32 p-4 border border-slate-200 rounded-xl focus:ring-2 focus:ring-purple-500 focus:border-purple-300 bg-white/80 backdrop-blur-sm resize-none transition-all duration-200"
+                  className="w-full h-32 p-4 border border-slate-200 rounded-xl focus:ring-2 focus:ring-purple-500 focus:border-purple-300 bg-white/80 backdrop-blur-sm transition-all duration-200"
                 />
                 <div className="flex justify-between items-center mt-2">
                   <span className="text-sm text-slate-500 font-medium">{resumeText.length}/20,000 characters</span>
@@ -1257,7 +1258,7 @@ export default function Home() {
                         </div>
                       </div>
                       <p className="text-xs text-slate-500 mt-4 text-center">
-                        💡 DebX database includes 4000+ keywords across 20+ tech roles
+                                                  💡 DebX database includes 5,990+ unique tech keywords across 36 specialized roles
                       </p>
                     </div>
                   </div>
