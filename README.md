@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 # DebX Analytics - Chrome Extension
 
 **Resume ATS Optimizer powered by Ivylead**
@@ -115,3 +116,7 @@ This project is proprietary software owned by Ivylead. All rights reserved.
 ---
 
 **Made with ❤️ by the Ivylead Team**
+=======
+# debx-career-platform
+AI-Powered Career Tools - ATS Analyzer, Resume Designer, LinkedIn Analyzer
+>>>>>>> 7a2e749ec1e00f00b26f92e615612ac73ee64695
