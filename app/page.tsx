@@ -12,10 +12,22 @@ const EXPERIENCE_LEVELS = ['Student/Fresher', 'Entry', 'Mid', 'Senior', 'Executi
 // Core roles for each industry with "Other" option for O*NET integration
 const ROLES_BY_INDUSTRY: Record<string, string[]> = {
   'Tech': [
-    'Software Engineer', 'Data Scientist', 'Product Manager', 'DevOps Engineer', 
-    'UI/UX Designer', 'AI/ML Engineer', 'Full Stack Developer', 'Backend Developer', 
-    'Frontend Developer', 'QA Engineer', 'Cloud Engineer', 'Security Engineer', 
-    'Data Engineer', 'Mobile Developer', 'Other'
+    // Core Tech Roles (1-20)
+    'AI/ML Engineer', 'Generative AI Prompt Engineer', 'Site Reliability Engineer (SRE)', 
+    'Full Stack Developer (GenAI-enabled)', 'Cloud Security Architect', 'Blockchain Developer',
+    'Software Engineer', 'Data Scientist', 'DevOps Engineer', 'Frontend Developer', 
+    'Backend Developer', 'Mobile App Developer', 'QA Automation Engineer', 'Product Manager',
+    'UX/UI Designer', 'Data Engineer', 'Cybersecurity Analyst', 'Network Engineer',
+    'Database Administrator (DBA)', 'System Administrator',
+    // Future/Emerging Tech Roles (F1-F15)
+    'AI Safety & Alignment Engineer', 'AI/ML Ops Engineer (LLMOps)', 
+    'Robotics Software Engineer (Humanoids/Edge AI)', 'Quantum Computing Engineer',
+    'AI Ethics & Governance Officer', 'Edge AI Engineer (IoT + AI)', 
+    'AR/VR/XR Developer (Spatial Computing)', 'AI-powered Cybersecurity Engineer',
+    'Sustainability Engineer (Green IT/ClimateTech)', 'Bioinformatics & GenAI Healthcare Engineer',
+    'Autonomous Systems Engineer (Drones/EV/AV)', 'Digital Twin Engineer',
+    'Generative Design Engineer', 'AI Video/Content Engineer (Synthetic Media)',
+    'Space Tech Software Engineer', 'Other'
   ],
   'Finance': [
     'Financial Analyst', 'Investment Banker', 'Risk Manager', 'Accountant', 
@@ -785,8 +797,8 @@ export default function Home() {
                 <div className="text-sm text-slate-600 font-medium">Roles via O*NET</div>
               </div>
               <div className="text-center p-6 bg-white/60 backdrop-blur-sm rounded-2xl border border-white/20">
-                <div className="text-4xl font-bold bg-gradient-to-r from-indigo-600 to-purple-600 bg-clip-text text-transparent">4000+</div>
-                <div className="text-sm text-slate-600 font-medium">Industry Keywords</div>
+                <div className="text-4xl font-bold bg-gradient-to-r from-indigo-600 to-purple-600 bg-clip-text text-transparent">35+</div>
+                <div className="text-sm text-slate-600 font-medium">Tech Roles</div>
               </div>
             </div>
 
@@ -800,9 +812,9 @@ export default function Home() {
                 </div>
                 <h3 className="text-xl font-bold text-slate-800">Instant Analysis</h3>
               </div>
-              <p className="text-slate-700 mb-6 text-lg">
+                              <p className="text-slate-700 mb-6 text-lg">
                 Experience the power of AI-driven career optimization. From ATS analysis 
-                to resume design and LinkedIn insights - all in one platform.
+                to resume design and LinkedIn insights - all in one platform. Now with 35+ specialized tech roles!
               </p>
               <button className="w-full bg-gradient-to-r from-purple-600 to-pink-600 text-white py-4 px-8 rounded-xl hover:from-purple-700 hover:to-pink-700 transition-all duration-300 font-semibold text-lg shadow-lg hover:shadow-xl">
                 Get Started with DebX
