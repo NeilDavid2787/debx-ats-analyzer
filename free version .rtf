@@ -1,0 +1,510 @@
+{\rtf1\ansi\ansicpg1252\cocoartf2759
+\cocoatextscaling0\cocoaplatform0{\fonttbl\f0\fswiss\fcharset0 Helvetica;}
+{\colortbl;\red255\green255\blue255;}
+{\*\expandedcolortbl;;}
+\paperw11900\paperh16840\margl1440\margr1440\vieww11520\viewh8400\viewkind0
+\pard\tx720\tx1440\tx2160\tx2880\tx3600\tx4320\tx5040\tx5760\tx6480\tx7200\tx7920\tx8640\pardirnatural\partightenfactor0
+
+\f0\fs24 \cf0 "use client";\
+\
+import React, \{ useState, useEffect \} from 'react';\
+\
+const MAX_FILE_SIZE = 10 * 1024 * 1024; // 10MB\
+\
+export default function Home() \{\
+  const [file, setFile] = useState<File | null>(null);\
+  const [resumeText, setResumeText] = useState('');\
+  const [analysisResult, setAnalysisResult] = useState<any>(null);\
+  const [error, setError] = useState<string | null>(null);\
+  const [loading, setLoading] = useState(false);\
+  const [isDragOver, setIsDragOver] = useState(false);\
+  const [libraries, setLibraries] = useState<any>(\{\});\
+  const [librariesLoaded, setLibrariesLoaded] = useState(false);\
+\
+  // Load libraries on component mount\
+  useEffect(() => \{\
+    const loadLibraries = async () => \{\
+      try \{\
+        const [mammoth, pdfjsLib] = await Promise.all([\
+          import('mammoth'),\
+          import('pdfjs-dist')\
+        ]);\
+        \
+        // Configure PDF.js worker\
+        pdfjsLib.GlobalWorkerOptions.workerSrc = `//cdnjs.cloudflare.com/ajax/libs/pdf.js/$\{pdfjsLib.version\}/pdf.worker.min.js`;\
+        \
+        setLibraries(\{ mammoth, pdfjsLib \});\
+        setLibrariesLoaded(true);\
+      \} catch (error) \{\
+        console.error('Failed to load libraries:', error);\
+        setError('Failed to load required libraries. Please refresh the page.');\
+      \}\
+    \};\
+    \
+    loadLibraries();\
+  \}, []);\
+\
+  // Handle file upload\
+  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => \{\
+    const uploaded = e.target.files && e.target.files[0];\
+    if (uploaded) \{\
+      await processFile(uploaded);\
+    \}\
+  \};\
+\
+  const handleDragOver = (e: React.DragEvent) => \{\
+    e.preventDefault();\
+    setIsDragOver(true);\
+  \};\
+\
+  const handleDragLeave = (e: React.DragEvent) => \{\
+    e.preventDefault();\
+    setIsDragOver(false);\
+  \};\
+\
+  const handleDrop = async (e: React.DragEvent) => \{\
+    e.preventDefault();\
+    setIsDragOver(false);\
+    const files = e.dataTransfer.files;\
+    if (files.length > 0) \{\
+      await processFile(files[0]);\
+    \}\
+  \};\
+\
+  const processFile = async (uploaded: File) => \{\
+    // Validate file size\
+    if (uploaded.size > MAX_FILE_SIZE) \{\
+      setError('File size too large. Please upload a file smaller than 10MB.');\
+      return;\
+    \}\
+\
+    // Check if libraries are loaded\
+    if (!librariesLoaded) \{\
+      setError('Libraries are still loading. Please wait a moment and try again.');\
+      return;\
+    \}\
+\
+    setFile(uploaded);\
+    setError(null);\
+    setLoading(true);\
+    \
+    try \{\
+      if (uploaded.name.endsWith('.txt')) \{\
+        await processTextFile(uploaded);\
+      \} else if (uploaded.name.endsWith('.docx')) \{\
+        await processDocxFile(uploaded);\
+      \} else if (uploaded.name.endsWith('.pdf')) \{\
+        await processPdfFile(uploaded);\
+      \} else \{\
+        setError('Only .txt, .docx, and .pdf files are supported.');\
+        return;\
+      \}\
+    \} catch (err: any) \{\
+      console.error('Error processing file:', err);\
+      setError(`Failed to process $\{uploaded.name\}: $\{err.message || 'Unknown error'\}`);\
+    \} finally \{\
+      setLoading(false);\
+    \}\
+  \};\
+\
+  const processTextFile = (file: File): Promise<void> => \{\
+    return new Promise((resolve, reject) => \{\
+      const reader = new FileReader();\
+      reader.onload = (event) => \{\
+        try \{\
+          const text = event.target?.result as string || '';\
+          setResumeText(text);\
+          resolve();\
+        \} catch (error) \{\
+          reject(error);\
+        \}\
+      \};\
+      reader.onerror = () => reject(new Error('Failed to read text file'));\
+      reader.readAsText(file);\
+    \});\
+  \};\
+\
+  const processDocxFile = (file: File): Promise<void> => \{\
+    return new Promise((resolve, reject) => \{\
+      const reader = new FileReader();\
+      reader.onload = async (event) => \{\
+        try \{\
+          const arrayBuffer = event.target?.result as ArrayBuffer;\
+          const \{ value \} = await libraries.mammoth.extractRawText(\{ arrayBuffer \});\
+          setResumeText(value);\
+          resolve();\
+        \} catch (error) \{\
+          reject(error);\
+        \}\
+      \};\
+      reader.onerror = () => reject(new Error('Failed to read DOCX file'));\
+      reader.readAsArrayBuffer(file);\
+    \});\
+  \};\
+\
+  const processPdfFile = (file: File): Promise<void> => \{\
+    return new Promise((resolve, reject) => \{\
+      const reader = new FileReader();\
+      reader.onload = async (event) => \{\
+        try \{\
+          const arrayBuffer = event.target?.result as ArrayBuffer;\
+          const pdf = await libraries.pdfjsLib.getDocument(\{ data: arrayBuffer \}).promise;\
+          let fullText = '';\
+          \
+          for (let i = 1; i <= pdf.numPages; i++) \{\
+            const page = await pdf.getPage(i);\
+            const textContent = await page.getTextContent();\
+            const pageText = textContent.items\
+              .map((item: any) => item.str || '')\
+              .join(' ');\
+            fullText += pageText + '\\n';\
+          \}\
+          \
+          setResumeText(fullText);\
+          resolve();\
+        \} catch (error) \{\
+          reject(error);\
+        \}\
+      \};\
+      reader.onerror = () => reject(new Error('Failed to read PDF file'));\
+      reader.readAsArrayBuffer(file);\
+    \});\
+  \};\
+\
+  // Simple resume analysis\
+  const analyzeResume = () => \{\
+    if (!resumeText.trim()) \{\
+      setError('Please upload a resume first.');\
+      return;\
+    \}\
+\
+    setLoading(true);\
+    setError(null);\
+    \
+    // Simulate analysis delay\
+    setTimeout(() => \{\
+      try \{\
+        const analysis = performAnalysis(resumeText);\
+        setAnalysisResult(analysis);\
+      \} catch (err: any) \{\
+        setError(`Analysis failed: $\{err.message\}`);\
+      \} finally \{\
+        setLoading(false);\
+      \}\
+    \}, 2000);\
+  \};\
+\
+  const performAnalysis = (text: string) => \{\
+    const lowerText = text.toLowerCase();\
+    \
+    // Basic metrics\
+    const wordCount = text.split(/\\s+/).filter(word => word.length > 0).length;\
+    const hasEmail = /\\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Z|a-z]\{2,\}\\b/.test(text);\
+    const hasPhone = /\\b\\d\{3\}[-.\\s]?\\d\{3\}[-.\\s]?\\d\{4\}\\b/.test(text);\
+    const hasLinkedIn = /linkedin/i.test(text);\
+    \
+    // Content analysis\
+    const hasExperience = /experience|work|employment|job/i.test(text);\
+    const hasEducation = /education|degree|university|college/i.test(text);\
+    const hasSkills = /skills|competencies|expertise/i.test(text);\
+    \
+    // Action verbs detection\
+    const actionVerbs = ['developed', 'implemented', 'managed', 'led', 'created', 'designed', 'improved', 'increased', 'reduced', 'achieved'];\
+    const foundActionVerbs = actionVerbs.filter(verb => lowerText.includes(verb));\
+    \
+    // Quantified achievements\
+    const quantifiedPatterns = [\
+      /\\b(increased|improved|boosted|enhanced|grew|expanded)\\s+.*?\\b\\d+%\\b/gi,\
+      /\\b(reduced|decreased|lowered|cut|minimized)\\s+.*?\\b\\d+%\\b/gi,\
+      /\\b(saved|generated|earned|produced|delivered)\\s+.*?\\$\\d+/gi,\
+      /\\b(managed|led|supervised|oversaw)\\s+.*?\\b\\d+\\s+(people|team|members|employees)\\b/gi\
+    ];\
+    \
+    let quantifiedCount = 0;\
+    quantifiedPatterns.forEach(pattern => \{\
+      const matches = text.match(pattern);\
+      if (matches) quantifiedCount += matches.length;\
+    \});\
+    \
+    // Calculate scores\
+    const contactScore = (hasEmail ? 25 : 0) + (hasPhone ? 25 : 0) + (hasLinkedIn ? 25 : 0) + 25; // Base 25 for name\
+    const structureScore = (hasExperience ? 33 : 0) + (hasEducation ? 33 : 0) + (hasSkills ? 34 : 0);\
+    const contentScore = Math.min(100, (foundActionVerbs.length / 5) * 50 + (quantifiedCount / 3) * 50);\
+    const formattingScore = wordCount >= 300 && wordCount <= 800 ? 100 : Math.max(50, 100 - Math.abs(wordCount - 550) / 10);\
+    \
+    const overallScore = Math.round((contactScore + structureScore + contentScore + formattingScore) / 4);\
+    \
+    return \{\
+      overallScore,\
+      breakdown: \{\
+        contact: contactScore,\
+        structure: structureScore,\
+        content: contentScore,\
+        formatting: formattingScore\
+      \},\
+      metrics: \{\
+        wordCount,\
+        actionVerbs: foundActionVerbs.length,\
+        quantifiedAchievements: quantifiedCount,\
+        hasEmail,\
+        hasPhone,\
+        hasLinkedIn\
+      \},\
+      recommendations: generateRecommendations(contactScore, structureScore, contentScore, formattingScore)\
+    \};\
+  \};\
+\
+  const generateRecommendations = (contact: number, structure: number, content: number, formatting: number) => \{\
+    const recommendations = [];\
+    \
+    if (contact < 75) recommendations.push('Add missing contact information (email, phone, LinkedIn)');\
+    if (structure < 75) recommendations.push('Ensure resume has Experience, Education, and Skills sections');\
+    if (content < 75) recommendations.push('Add more action verbs and quantified achievements');\
+    if (formatting < 75) recommendations.push('Optimize resume length (300-800 words recommended)');\
+    \
+    if (recommendations.length === 0) \{\
+      recommendations.push('Great job! Your resume is well-structured and comprehensive.');\
+    \}\
+    \
+    return recommendations;\
+  \};\
+\
+  const getScoreColor = (score: number) => \{\
+    if (score >= 85) return 'text-green-600';\
+    if (score >= 70) return 'text-blue-600';\
+    if (score >= 50) return 'text-yellow-600';\
+    return 'text-red-600';\
+  \};\
+\
+  const getScoreLabel = (score: number) => \{\
+    if (score >= 85) return 'Excellent';\
+    if (score >= 70) return 'Good';\
+    if (score >= 50) return 'Fair';\
+    return 'Needs Improvement';\
+  \};\
+\
+  // Show loading state if libraries aren't ready\
+  if (!librariesLoaded && !error) \{\
+    return (\
+      <div className="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100 flex items-center justify-center">\
+        <div className="text-center">\
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto mb-4"></div>\
+          <p className="text-gray-600">Loading application...</p>\
+        </div>\
+      </div>\
+    );\
+  \}\
+\
+  if (analysisResult) \{\
+    return (\
+      <div className="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100 p-6">\
+        <div className="max-w-4xl mx-auto">\
+          \{/* Header */\}\
+          <div className="text-center mb-8">\
+            <h1 className="text-4xl font-bold text-gray-800 mb-4">Resume Analysis Results</h1>\
+            <button\
+              onClick=\{() => \{\
+                setAnalysisResult(null);\
+                setFile(null);\
+                setResumeText('');\
+                setError(null);\
+              \}\}\
+              className="px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"\
+            >\
+              Analyze Another Resume\
+            </button>\
+          </div>\
+\
+          \{/* Overall Score */\}\
+          <div className="bg-white rounded-2xl shadow-xl p-8 mb-8 text-center">\
+            <h2 className="text-2xl font-semibold text-gray-700 mb-4">Overall Resume Score</h2>\
+            <div className=\{`text-8xl font-bold $\{getScoreColor(analysisResult.overallScore)\} mb-2`\}>\
+              \{analysisResult.overallScore\}\
+            </div>\
+            <div className=\{`text-2xl font-semibold $\{getScoreColor(analysisResult.overallScore)\} mb-4`\}>\
+              \{getScoreLabel(analysisResult.overallScore)\}\
+            </div>\
+            <p className="text-gray-600 text-lg">\
+              Your resume scored \{analysisResult.overallScore\} out of 100 based on ATS optimization and content quality.\
+            </p>\
+          </div>\
+\
+          \{/* Score Breakdown */\}\
+          <div className="grid md:grid-cols-2 gap-6 mb-8">\
+            <div className="bg-white rounded-xl shadow-lg p-6">\
+              <h3 className="text-xl font-semibold text-gray-700 mb-4">Score Breakdown</h3>\
+              <div className="space-y-4">\
+                <div className="flex justify-between items-center">\
+                  <span className="text-gray-600">Contact Information</span>\
+                  <span className=\{`font-semibold $\{getScoreColor(analysisResult.breakdown.contact)\}`\}>\
+                    \{analysisResult.breakdown.contact\}/100\
+                  </span>\
+                </div>\
+                <div className="flex justify-between items-center">\
+                  <span className="text-gray-600">Structure & Sections</span>\
+                  <span className=\{`font-semibold $\{getScoreColor(analysisResult.breakdown.structure)\}`\}>\
+                    \{analysisResult.breakdown.structure\}/100\
+                  </span>\
+                </div>\
+                <div className="flex justify-between items-center">\
+                  <span className="text-gray-600">Content Quality</span>\
+                  <span className=\{`font-semibold $\{getScoreColor(analysisResult.breakdown.content)\}`\}>\
+                    \{analysisResult.breakdown.content\}/100\
+                  </span>\
+                </div>\
+                <div className="flex justify-between items-center">\
+                  <span className="text-gray-600">Formatting</span>\
+                  <span className=\{`font-semibold $\{getScoreColor(analysisResult.breakdown.formatting)\}`\}>\
+                    \{analysisResult.breakdown.formatting\}/100\
+                  </span>\
+                </div>\
+              </div>\
+            </div>\
+\
+            <div className="bg-white rounded-xl shadow-lg p-6">\
+              <h3 className="text-xl font-semibold text-gray-700 mb-4">Key Metrics</h3>\
+              <div className="space-y-4">\
+                <div className="flex justify-between items-center">\
+                  <span className="text-gray-600">Word Count</span>\
+                  <span className="font-semibold text-gray-800">\{analysisResult.metrics.wordCount\}</span>\
+                </div>\
+                <div className="flex justify-between items-center">\
+                  <span className="text-gray-600">Action Verbs</span>\
+                  <span className="font-semibold text-gray-800">\{analysisResult.metrics.actionVerbs\}/10</span>\
+                </div>\
+                <div className="flex justify-between items-center">\
+                  <span className="text-gray-600">Quantified Achievements</span>\
+                  <span className="font-semibold text-gray-800">\{analysisResult.metrics.quantifiedAchievements\}</span>\
+                </div>\
+                <div className="flex justify-between items-center">\
+                  <span className="text-gray-600">Contact Info</span>\
+                  <span className="font-semibold text-gray-800">\
+                    \{analysisResult.metrics.hasEmail && analysisResult.metrics.hasPhone && analysisResult.metrics.hasLinkedIn ? 'Complete' : 'Incomplete'\}\
+                  </span>\
+                </div>\
+              </div>\
+            </div>\
+          </div>\
+\
+          \{/* Recommendations */\}\
+          <div className="bg-white rounded-xl shadow-lg p-6">\
+            <h3 className="text-xl font-semibold text-gray-700 mb-4">Recommendations</h3>\
+            <ul className="space-y-2">\
+              \{analysisResult.recommendations.map((rec: string, index: number) => (\
+                <li key=\{index\} className="flex items-start">\
+                  <span className="text-blue-500 mr-2">\'95</span>\
+                  <span className="text-gray-700">\{rec\}</span>\
+                </li>\
+              ))\}\
+            </ul>\
+          </div>\
+        </div>\
+      </div>\
+    );\
+  \}\
+\
+  return (\
+    <div className="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100 p-6">\
+      <div className="max-w-4xl mx-auto">\
+        \{/* Header */\}\
+        <div className="text-center mb-12">\
+          <h1 className="text-5xl font-bold text-gray-800 mb-4">\
+            Resume ATS Analyzer\
+          </h1>\
+          <p className="text-xl text-gray-600 max-w-2xl mx-auto">\
+            Upload your resume and get an instant ATS optimization score. \
+            We support PDF, DOCX, and TXT formats.\
+          </p>\
+        </div>\
+\
+        \{/* File Upload Area */\}\
+        <div className="bg-white rounded-2xl shadow-xl p-8 mb-8">\
+          <div\
+            className=\{`border-2 border-dashed rounded-xl p-12 text-center transition-colors $\{\
+              isDragOver \
+                ? 'border-blue-400 bg-blue-50' \
+                : 'border-gray-300 hover:border-gray-400'\
+            \}`\}\
+            onDragOver=\{handleDragOver\}\
+            onDragLeave=\{handleDragLeave\}\
+            onDrop=\{handleDrop\}\
+          >\
+            <div className="text-6xl mb-4">\uc0\u55357 \u56516 </div>\
+            <h3 className="text-2xl font-semibold text-gray-700 mb-2">\
+              \{file ? file.name : 'Upload Your Resume'\}\
+            </h3>\
+            <p className="text-gray-500 mb-6">\
+              \{file \
+                ? 'File uploaded successfully! Click analyze to continue.' \
+                : 'Drag and drop your resume here, or click to browse'\
+              \}\
+            </p>\
+            \
+            \{!file && (\
+              <label className="inline-flex items-center px-6 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors cursor-pointer">\
+                <input\
+                  type="file"\
+                  accept=".pdf,.docx,.txt"\
+                  onChange=\{handleFileChange\}\
+                  className="hidden"\
+                />\
+                Choose File\
+              </label>\
+            )\}\
+          </div>\
+\
+          \{file && (\
+            <div className="mt-6 text-center">\
+              <button\
+                onClick=\{analyzeResume\}\
+                disabled=\{loading\}\
+                className=\{`px-8 py-3 text-lg font-semibold rounded-lg transition-colors $\{\
+                  loading\
+                    ? 'bg-gray-400 cursor-not-allowed'\
+                    : 'bg-green-600 hover:bg-green-700 text-white'\
+                \}`\}\
+              >\
+                \{loading ? (\
+                  <div className="flex items-center">\
+                    <div className="animate-spin rounded-full h-5 w-5 border-b-2 border-white mr-2"></div>\
+                    Analyzing...\
+                  </div>\
+                ) : (\
+                  'Analyze Resume'\
+                )\}\
+              </button>\
+            </div>\
+          )\}\
+        </div>\
+\
+        \{/* Error Display */\}\
+        \{error && (\
+          <div className="bg-red-50 border border-red-200 rounded-lg p-4 mb-6">\
+            <p className="text-red-700">\{error\}</p>\
+          </div>\
+        )\}\
+\
+        \{/* Features */\}\
+        <div className="grid md:grid-cols-3 gap-6">\
+          <div className="bg-white rounded-xl shadow-lg p-6 text-center">\
+            <div className="text-4xl mb-4">\uc0\u55357 \u56589 </div>\
+            <h3 className="text-xl font-semibold text-gray-700 mb-2">ATS Optimization</h3>\
+            <p className="text-gray-600">Get your resume optimized for Applicant Tracking Systems</p>\
+          </div>\
+          \
+          <div className="bg-white rounded-xl shadow-lg p-6 text-center">\
+            <div className="text-4xl mb-4">\uc0\u55357 \u56522 </div>\
+            <h3 className="text-xl font-semibold text-gray-700 mb-2">Instant Analysis</h3>\
+            <p className="text-gray-600">Receive comprehensive feedback in seconds</p>\
+          </div>\
+          \
+          <div className="bg-white rounded-xl shadow-lg p-6 text-center">\
+            <div className="text-4xl mb-4">\uc0\u55357 \u56481 </div>\
+            <h3 className="text-xl font-semibold text-gray-700 mb-2">Smart Recommendations</h3>\
+            <p className="text-gray-600">Get actionable tips to improve your resume</p>\
+          </div>\
+        </div>\
+      </div>\
+    </div>\
+  );\
+\}}

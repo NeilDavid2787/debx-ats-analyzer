@@ -1,0 +1,36 @@
+JOHN DOE
+AI/ML Engineer
+john.doe@email.com | (555) 123-4567 | San Francisco, CA
+
+PROFESSIONAL SUMMARY
+Experienced AI/ML Engineer with expertise in machine learning, deep learning, and natural language processing. Skilled in Python, TensorFlow, and PyTorch for developing predictive models and deploying scalable ML solutions.
+
+EXPERIENCE
+Senior AI/ML Engineer | TechCorp Inc. | 2021-2023
+• Engineered machine learning models using TensorFlow to improve prediction accuracy by 25%
+• Optimized deep learning algorithms reducing training time by 40%
+• Deployed neural networks in production achieving 99.9% uptime
+• Automated ML pipeline deployment reducing manual effort by 60%
+
+Machine Learning Engineer | DataTech Solutions | 2019-2021
+• Built predictive models using Python and scikit-learn for customer behavior analysis
+• Implemented big data processing solutions handling 1TB+ datasets
+• Developed algorithms for data mining and pattern recognition
+• Scaled cloud computing infrastructure supporting 10M+ API calls daily
+
+EDUCATION
+Master of Science in Computer Science | Stanford University | 2019
+Bachelor of Science in Mathematics | UC Berkeley | 2017
+
+SKILLS
+• Machine Learning: TensorFlow, PyTorch, scikit-learn, Keras
+• Programming: Python, R, Java, SQL
+• Big Data: Apache Spark, Hadoop, Kafka
+• Cloud Computing: AWS, Google Cloud, Azure
+• Tools: Jupyter, Git, Docker, Kubernetes
+• Algorithms: Neural Networks, NLP, Computer Vision, Reinforcement Learning
+
+CERTIFICATIONS
+• AWS Machine Learning Specialty
+• Google Cloud Professional ML Engineer
+• TensorFlow Developer Certificate
