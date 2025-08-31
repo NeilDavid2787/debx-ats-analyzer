@@ -49,11 +49,11 @@ export class SmartATSScoring {
     contentBonus: number;
     overqualificationBonus: number; // Added for overqualification bonus
   }> = {
-    'student/fresher': { baseScore: 35, maxScore: 75, keywordBonus: 15, contentBonus: 20, overqualificationBonus: 10 },
-    'entry': { baseScore: 40, maxScore: 80, keywordBonus: 20, contentBonus: 25, overqualificationBonus: 10 },
-    'mid': { baseScore: 45, maxScore: 85, keywordBonus: 25, contentBonus: 30, overqualificationBonus: 10 },
-    'senior': { baseScore: 50, maxScore: 90, keywordBonus: 30, contentBonus: 35, overqualificationBonus: 10 },
-    'executive': { baseScore: 55, maxScore: 95, keywordBonus: 35, contentBonus: 40, overqualificationBonus: 10 }
+    'student/fresher': { baseScore: 35, maxScore: 75, keywordBonus: 15, contentBonus: 20, overqualificationBonus: 30 },
+    'entry': { baseScore: 40, maxScore: 80, keywordBonus: 20, contentBonus: 25, overqualificationBonus: 25 },
+    'mid': { baseScore: 45, maxScore: 85, keywordBonus: 25, contentBonus: 30, overqualificationBonus: 15 },
+    'senior': { baseScore: 50, maxScore: 90, keywordBonus: 30, contentBonus: 35, overqualificationBonus: 5 },
+    'executive': { baseScore: 55, maxScore: 95, keywordBonus: 35, contentBonus: 40, overqualificationBonus: 0 }
   };
 
   static async initialize(): Promise<void> {
