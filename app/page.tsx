@@ -646,24 +646,33 @@ export default function Home() {
     <div className="min-h-screen bg-gradient-to-br from-slate-50 via-purple-50 to-indigo-50">
       {/* Header */}
       <header className="bg-white/80 backdrop-blur-sm shadow-lg border-b border-slate-200">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-4 sm:py-6">
+        <div className="max-w-7xl mx-auto px-3 sm:px-4 lg:px-6 py-3 sm:py-4 lg:py-6">
           <div className="flex items-center justify-between">
-            <div className="flex items-center space-x-4">
-              <div className="w-16 h-16 bg-gradient-to-br from-purple-600 via-pink-600 to-indigo-600 rounded-2xl flex items-center justify-center shadow-xl">
-                <span className="text-white font-bold text-2xl">DX</span>
+            {/* Left Side - Branding */}
+            <div className="flex items-center space-x-2 sm:space-x-3 lg:space-x-4">
+              {/* Logo - Responsive sizing */}
+              <div className="w-10 h-10 sm:w-12 sm:h-12 lg:w-16 lg:h-16 bg-gradient-to-br from-purple-600 via-pink-600 to-indigo-600 rounded-xl sm:rounded-2xl flex items-center justify-center shadow-xl">
+                <span className="text-white font-bold text-sm sm:text-lg lg:text-2xl">DX</span>
               </div>
+              {/* Brand Name & Tagline - Responsive typography */}
               <div>
-                <h1 className="text-2xl sm:text-3xl lg:text-4xl font-bold bg-gradient-to-r from-purple-600 via-pink-600 to-indigo-600 bg-clip-text text-transparent">
+                <h1 className="text-lg sm:text-xl lg:text-2xl xl:text-3xl 2xl:text-4xl font-bold bg-gradient-to-r from-purple-600 via-pink-600 to-indigo-600 bg-clip-text text-transparent">
                   DebX
                 </h1>
-                <p className="text-xs sm:text-sm text-slate-500">Powered by Ivylead • AI-Powered Career Tools</p>
+                <p className="text-xs sm:text-sm lg:text-base text-slate-500 leading-tight">
+                  Powered by Ivylead • AI-Powered Career Tools
+                </p>
               </div>
             </div>
-            <div className="flex items-center space-x-4">
-              <button className="text-slate-600 hover:text-slate-900 px-4 py-2 rounded-lg hover:bg-slate-100 transition-colors">
+            
+            {/* Right Side - Navigation & CTA - Responsive sizing */}
+            <div className="flex items-center space-x-2 sm:space-x-3 lg:space-x-4">
+              {/* Features Link - Responsive padding & text */}
+              <button className="text-slate-600 hover:text-slate-900 px-2 py-1 sm:px-3 sm:py-2 lg:px-4 lg:py-2 rounded-lg hover:bg-slate-100 transition-colors text-xs sm:text-sm lg:text-base">
                 Features
               </button>
-              <button className="bg-gradient-to-r from-purple-600 to-indigo-600 text-white px-6 py-3 rounded-xl hover:from-purple-700 hover:to-indigo-700 transition-all duration-300 shadow-lg hover:shadow-xl">
+              {/* Get Started Button - Responsive padding & text */}
+              <button className="bg-gradient-to-r from-purple-600 to-indigo-600 text-white px-3 py-2 sm:px-4 sm:py-2 lg:px-6 lg:py-3 rounded-lg sm:rounded-xl hover:from-purple-700 hover:to-indigo-700 transition-all duration-300 shadow-lg hover:shadow-xl text-xs sm:text-sm lg:text-base font-medium">
                 Get Started
               </button>
             </div>
