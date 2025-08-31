@@ -4,19 +4,8 @@ export interface SmartAnalysisResult {
   overallScore: number;
   keywordScore: number;
   contentScore: number;
-  structureScore: number;
-  achievementScore: number;
   industryFitScore: number;
-  formattingScore: number;
-  technicalParsingScore: number;
-  detailedBreakdown: {
-    coreKeywords: { found: string[]; missing: string[]; score: number };
-    secondaryKeywords: { found: string[]; missing: string[]; score: number };
-    tertiaryKeywords: { found: string[]; missing: string[]; score: number };
-    bonusKeywords: { found: string[]; missing: string[]; score: number };
-    actionVerbs: { found: string[]; missing: string[]; score: number };
-  };
-  recommendations: string[];
+  // MVP-Only: Remove detailed breakdown and recommendations
   dataSource: 'TECH_KEYWORDS' | 'ONET_FALLBACK' | 'GENERIC';
 }
 
@@ -93,13 +82,8 @@ export class SmartATSScoring {
       overallScore: Math.round(overallScore),
       keywordScore: Math.round(keywordAnalysis.totalScore),
       contentScore: Math.round(contentAnalysis.score),
-      structureScore: Math.round(structureAnalysis.score),
-      achievementScore: Math.round(achievementAnalysis.score),
       industryFitScore: Math.round(industryAnalysis.score),
-      formattingScore: Math.round(formattingAnalysis.score),
-      technicalParsingScore: Math.round(technicalParsingAnalysis.score),
-      detailedBreakdown: keywordAnalysis.breakdown,
-      recommendations,
+      // MVP-Only: Remove detailed breakdown and recommendations
       dataSource: 'TECH_KEYWORDS'
     };
   }
@@ -301,33 +285,46 @@ export class SmartATSScoring {
   ): string[] {
     const recommendations: string[] = [];
 
-    // Keyword recommendations
-    if (keywordAnalysis.breakdown.coreKeywords.missing.length > 0) {
-      recommendations.push(`Add core keywords: ${keywordAnalysis.breakdown.coreKeywords.missing.slice(0, 3).join(', ')}`);
+    // Generic keyword recommendations
+    if (keywordAnalysis.totalScore < 70) {
+      recommendations.push('Improve keyword matching for better ATS compatibility');
+      recommendations.push('Include more industry-specific terminology');
     }
 
-    // Content recommendations
+    // Generic content recommendations
     if (contentAnalysis.score < 60) {
-      recommendations.push('Include more quantified achievements with specific numbers and metrics');
-      recommendations.push('Add technical depth and industry-specific terminology');
+      recommendations.push('Add more quantified achievements with specific metrics');
+      recommendations.push('Enhance technical depth and professional language');
     }
 
-    // Structure recommendations
+    // Generic structure recommendations
     if (structureAnalysis.score < 60) {
-      recommendations.push('Ensure proper section organization (Experience, Education, Skills)');
-      recommendations.push('Use bullet points for better readability');
+      recommendations.push('Organize resume sections clearly (Experience, Education, Skills)');
+      recommendations.push('Use consistent formatting and bullet points');
     }
 
-    // Formatting recommendations
+    // Generic formatting recommendations
     if (formattingAnalysis.score < 60) {
-      recommendations.push('Maintain consistent formatting and spacing');
-      recommendations.push('Include contact information and professional summary');
+      recommendations.push('Ensure consistent spacing and professional layout');
+      recommendations.push('Include complete contact information and summary');
     }
 
-    // Experience level specific recommendations
+    // Generic experience level recommendations
     if (experienceLevel.toLowerCase() === 'student/fresher') {
-      recommendations.push('Highlight academic projects, internships, and relevant coursework');
-      recommendations.push('Include certifications and online learning achievements');
+      recommendations.push('Emphasize academic projects and relevant coursework');
+      recommendations.push('Include certifications and learning achievements');
+    } else if (experienceLevel.toLowerCase() === 'entry') {
+      recommendations.push('Highlight transferable skills and relevant projects');
+      recommendations.push('Include internships and volunteer experience');
+    } else if (experienceLevel.toLowerCase() === 'mid') {
+      recommendations.push('Focus on measurable achievements and leadership');
+      recommendations.push('Highlight technical expertise and project impact');
+    } else if (experienceLevel.toLowerCase() === 'senior') {
+      recommendations.push('Emphasize strategic impact and team leadership');
+      recommendations.push('Showcase complex project management and innovation');
+    } else if (experienceLevel.toLowerCase() === 'executive') {
+      recommendations.push('Highlight strategic vision and organizational impact');
+      recommendations.push('Emphasize business transformation and growth');
     }
 
     return recommendations.slice(0, 6); // Limit to 6 recommendations
@@ -360,23 +357,8 @@ export class SmartATSScoring {
       overallScore,
       keywordScore,
       contentScore,
-      structureScore,
-      achievementScore,
       industryFitScore,
-      formattingScore,
-      technicalParsingScore,
-      detailedBreakdown: {
-        coreKeywords: { found: foundKeywords, missing: [], score: keywordScore },
-        secondaryKeywords: { found: [], missing: [], score: 0 },
-        tertiaryKeywords: { found: [], missing: [], score: 0 },
-        bonusKeywords: { found: [], missing: [], score: 0 },
-        actionVerbs: { found: [], missing: [], score: 0 }
-      },
-      recommendations: [
-        'Consider adding more industry-specific keywords',
-        'Include quantified achievements and metrics',
-        'Ensure proper resume structure and formatting'
-      ],
+      // MVP-Only: Remove detailed breakdown and recommendations
       dataSource: 'GENERIC'
     };
   }

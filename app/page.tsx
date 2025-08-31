@@ -186,13 +186,11 @@ export default function Home() {
   // Handle role selection with O*NET support
   const handleRoleSelect = (selectedRole: string) => {
     if (selectedRole === 'Other') {
-      setRole('');
-      setRoleSearchTerm('');
+      setRole('Other');
+      setRoleSearchTerm('Other');
       setCustomRole('');
       setShowRoleSuggestions(false);
-      // Switch to custom role tab
-      setCurrentTab('custom-role');
-      console.log('Other selected - switching to custom role tab for O*NET analysis');
+      console.log('Other selected - showing custom role input');
     } else if (selectedRole.startsWith('Use O*NET:')) {
       // Extract the custom role from the O*NET suggestion
       const customRole = selectedRole.replace('Use O*NET: ', '');
@@ -613,101 +611,7 @@ export default function Home() {
     </div>
   );
 
-  const renderResultsStep = () => (
-    <div className="max-w-4xl mx-auto p-6">
-      <h1 className="text-3xl font-bold text-center mb-8 text-gray-800">
-        DebX ATS Analyzer
-      </h1>
-      
-      <div className="bg-white rounded-lg shadow-lg p-6">
-        <h2 className="text-xl font-semibold mb-4">Analysis Results</h2>
-        
-        {analysisResult && (
-          <div className="space-y-6">
-            <div className="text-center">
-              <div className="text-6xl font-bold text-blue-600 mb-2">
-                {analysisResult.overallScore}/100
-              </div>
-              <p className="text-gray-600">Overall ATS Score</p>
-            </div>
-            
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              <div className="bg-gray-50 p-4 rounded-lg">
-                <h3 className="font-semibold mb-2">Keyword Analysis</h3>
-                <p>Core Keywords: {analysisResult.keywordAnalysis.breakdown.coreKeywords.found.length}/{analysisResult.keywordAnalysis.breakdown.coreKeywords.total}</p>
-                <p>Secondary Keywords: {analysisResult.keywordAnalysis.breakdown.secondaryKeywords.found.length}/{analysisResult.keywordAnalysis.breakdown.secondaryKeywords.total}</p>
-                <p>Action Verbs: {analysisResult.keywordAnalysis.breakdown.actionVerbs.found.length}/{analysisResult.keywordAnalysis.breakdown.actionVerbs.total}</p>
-              </div>
-              
-              <div className="bg-gray-50 p-4 rounded-lg">
-                <h3 className="font-semibold mb-2">Content Quality</h3>
-                <p>Word Count: {analysisResult.contentAnalysis.wordCount}</p>
-                <p>Grammar Score: {analysisResult.contentAnalysis.breakdown.grammarScore}/100</p>
-                <p>Technical Depth: {analysisResult.contentAnalysis.breakdown.technicalScore}/100</p>
-              </div>
-            </div>
 
-            {/* New Comprehensive Analysis Sections */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              <div className="bg-blue-50 p-4 rounded-lg">
-                <h3 className="font-semibold mb-2 text-blue-800">Quantified Achievements</h3>
-                <p>Found: {analysisResult.contentAnalysis.achievementAnalysis.count} achievements</p>
-                <p>Expected: {analysisResult.contentAnalysis.achievementAnalysis.expected} for {experienceLevel} level</p>
-                <p>Total Impact: {analysisResult.contentAnalysis.achievementAnalysis.totalImpact} points</p>
-              </div>
-              
-              <div className="bg-green-50 p-4 rounded-lg">
-                <h3 className="font-semibold mb-2 text-green-800">Certifications</h3>
-                <p>Total: {analysisResult.contentAnalysis.certificationAnalysis.totalCount} certifications</p>
-                <p>Role-Specific: {analysisResult.contentAnalysis.certificationAnalysis.roleSpecific.length}</p>
-                <p>General: {analysisResult.contentAnalysis.certificationAnalysis.general.length}</p>
-                <p>Score: {analysisResult.contentAnalysis.breakdown.certificationScore}/100</p>
-              </div>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              <div className="bg-purple-50 p-4 rounded-lg">
-                <h3 className="font-semibold mb-2 text-purple-800">Technical Depth</h3>
-                <p>Programming Languages: {analysisResult.contentAnalysis.technicalAnalysis.programmingLanguages.length}</p>
-                <p>Frameworks: {analysisResult.contentAnalysis.technicalAnalysis.frameworks.length}</p>
-                <p>Cloud Tools: {analysisResult.contentAnalysis.technicalAnalysis.cloudTools.length}</p>
-                <p>Data Tools: {analysisResult.contentAnalysis.technicalAnalysis.dataTools.length}</p>
-              </div>
-              
-              <div className="bg-yellow-50 p-4 rounded-lg">
-                <h3 className="font-semibold mb-2 text-yellow-800">Contact & Presence</h3>
-                <p>Email: {analysisResult.contentAnalysis.contactAnalysis.hasEmail ? '✅' : '❌'}</p>
-                <p>Phone: {analysisResult.contentAnalysis.contactAnalysis.hasPhone ? '✅' : '❌'}</p>
-                <p>LinkedIn: {analysisResult.contentAnalysis.contactAnalysis.hasLinkedIn ? '✅' : '❌'}</p>
-                <p>Portfolio: {analysisResult.contentAnalysis.contactAnalysis.hasPortfolio ? '✅' : '❌'}</p>
-                <p>Score: {analysisResult.contentAnalysis.breakdown.contactScore}/100</p>
-              </div>
-            </div>
-            
-            {analysisResult.recommendations && analysisResult.recommendations.length > 0 && (
-              <div className="bg-yellow-50 p-4 rounded-lg">
-                <h3 className="font-semibold mb-2">Recommendations</h3>
-                <ul className="list-disc list-inside space-y-1">
-                  {analysisResult.recommendations.map((rec: string, index: number) => (
-                    <li key={index} className="text-gray-700">{rec}</li>
-                  ))}
-                </ul>
-              </div>
-            )}
-          </div>
-        )}
-        
-        <div className="mt-6 flex gap-4">
-          <button
-            onClick={resetAnalysis}
-            className="bg-blue-600 text-white py-2 px-4 rounded-md hover:bg-blue-700 transition-colors"
-          >
-            Analyze Another Resume
-          </button>
-        </div>
-      </div>
-    </div>
-  );
 
   if (loading) {
     return (
@@ -742,17 +646,17 @@ export default function Home() {
     <div className="min-h-screen bg-gradient-to-br from-slate-50 via-purple-50 to-indigo-50">
       {/* Header */}
       <header className="bg-white/80 backdrop-blur-sm shadow-lg border-b border-slate-200">
-        <div className="max-w-7xl mx-auto px-6 py-6">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-4 sm:py-6">
           <div className="flex items-center justify-between">
             <div className="flex items-center space-x-4">
               <div className="w-16 h-16 bg-gradient-to-br from-purple-600 via-pink-600 to-indigo-600 rounded-2xl flex items-center justify-center shadow-xl">
                 <span className="text-white font-bold text-2xl">DX</span>
               </div>
               <div>
-                <h1 className="text-4xl font-bold bg-gradient-to-r from-purple-600 via-pink-600 to-indigo-600 bg-clip-text text-transparent">
+                <h1 className="text-2xl sm:text-3xl lg:text-4xl font-bold bg-gradient-to-r from-purple-600 via-pink-600 to-indigo-600 bg-clip-text text-transparent">
                   DebX
                 </h1>
-                <p className="text-sm text-slate-500">Powered by Ivylead • AI-Powered Career Tools</p>
+                <p className="text-xs sm:text-sm text-slate-500">Powered by Ivylead • AI-Powered Career Tools</p>
               </div>
             </div>
             <div className="flex items-center space-x-4">
@@ -768,19 +672,19 @@ export default function Home() {
       </header>
 
       {/* Main Content */}
-      <div className="max-w-7xl mx-auto px-6 py-12">
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 items-start">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 py-8 sm:py-12">
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 sm:gap-8 lg:gap-12 items-start">
           
-          {/* Left Side - Marketing/Info Section */}
-          <div className="space-y-10">
+          {/* Left Side - Marketing/Info Section - Second on Mobile, First on Desktop */}
+          <div className="order-2 lg:order-1 space-y-6 sm:space-y-8 lg:space-y-10">
             <div>
-              <h2 className="text-6xl font-bold text-slate-800 leading-tight">
+              <h2 className="text-3xl sm:text-4xl lg:text-6xl font-bold text-slate-800 leading-tight">
                 Transform your resume with{' '}
                 <span className="bg-gradient-to-r from-purple-600 via-pink-600 to-indigo-600 bg-clip-text text-transparent">
                   DebX precision.
                 </span>
               </h2>
-              <p className="text-xl text-slate-600 mt-8 leading-relaxed">
+              <p className="text-lg sm:text-xl text-slate-600 mt-6 sm:mt-8 leading-relaxed">
                 DebX's cutting-edge AI powers comprehensive career tools - from ATS optimization 
                 to resume design and LinkedIn analysis. Built on 4000+ industry keywords 
                 with unlimited role support via O*NET database integration.
@@ -788,18 +692,18 @@ export default function Home() {
             </div>
 
             {/* Key Statistics */}
-            <div className="grid grid-cols-3 gap-8">
-              <div className="text-center p-6 bg-white/60 backdrop-blur-sm rounded-2xl border border-white/20">
-                <div className="text-4xl font-bold bg-gradient-to-r from-purple-600 to-pink-600 bg-clip-text text-transparent">3+</div>
-                <div className="text-sm text-slate-600 font-medium">Career Tools</div>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 sm:gap-8">
+              <div className="text-center p-4 sm:p-6 bg-white/60 backdrop-blur-sm rounded-2xl border border-white/20">
+                <div className="text-2xl sm:text-3xl lg:text-4xl font-bold bg-gradient-to-r from-purple-600 to-pink-600 bg-clip-text text-transparent">3+</div>
+                <div className="text-xs sm:text-sm text-slate-600 font-medium">Career Tools</div>
               </div>
-              <div className="text-center p-6 bg-white/60 backdrop-blur-sm rounded-2xl border border-white/20">
-                <div className="text-4xl font-bold bg-gradient-to-r from-pink-600 to-indigo-600 bg-clip-text text-transparent">∞</div>
-                <div className="text-sm text-slate-600 font-medium">Roles via O*NET</div>
+              <div className="text-center p-4 sm:p-6 bg-white/60 backdrop-blur-sm rounded-2xl border border-white/20">
+                <div className="text-2xl sm:text-3xl lg:text-4xl font-bold bg-gradient-to-r from-pink-600 to-indigo-600 bg-clip-text text-transparent">∞</div>
+                <div className="text-xs sm:text-sm text-slate-600 font-medium">Roles via O*NET</div>
               </div>
-              <div className="text-center p-6 bg-white/60 backdrop-blur-sm rounded-2xl border border-white/20">
-                <div className="text-4xl font-bold bg-gradient-to-r from-indigo-600 to-purple-600 bg-clip-text text-transparent">35+</div>
-                <div className="text-sm text-slate-600 font-medium">Tech Roles</div>
+              <div className="text-center p-4 sm:p-6 bg-white/60 backdrop-blur-sm rounded-2xl border border-white/20">
+                <div className="text-2xl sm:text-3xl lg:text-4xl font-bold bg-gradient-to-r from-indigo-600 to-purple-600 bg-clip-text text-transparent">35+</div>
+                <div className="text-xs sm:text-sm text-slate-600 font-medium">Tech Roles</div>
               </div>
             </div>
 
@@ -823,10 +727,24 @@ export default function Home() {
             </div>
           </div>
 
-          {/* Right Side - Interactive Tool Card */}
-          <div className="bg-white/90 backdrop-blur-sm rounded-3xl shadow-2xl border border-white/20 p-8">
+          {/* Right Side - Interactive Tool Card - First on Mobile, Second on Desktop */}
+          <div className="order-1 lg:order-2 bg-white/90 backdrop-blur-sm rounded-2xl sm:rounded-3xl shadow-2xl border border-white/20 p-4 sm:p-6 lg:p-8">
+            {/* Mobile-First Header - Only visible on small screens */}
+            <div className="lg:hidden text-center mb-6">
+              <h2 className="text-2xl sm:text-3xl font-bold text-slate-800 mb-3">
+                Ready to analyze your resume?
+              </h2>
+              <p className="text-slate-600 text-sm sm:text-base mb-4">
+                Get instant insights into your ATS optimization, content quality, and industry fit
+              </p>
+              <div className="w-16 h-16 bg-gradient-to-br from-purple-500 to-pink-500 rounded-2xl flex items-center justify-center mx-auto shadow-lg">
+                <svg className="w-8 h-8 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 10V3L4 14h7v7l9-11h-7z" />
+                </svg>
+              </div>
+            </div>
             {/* Action Tabs */}
-            <div className="flex space-x-3 mb-8">
+            <div className="flex flex-col sm:flex-row space-y-3 sm:space-y-0 sm:space-x-3 mb-6 sm:mb-8">
               <button 
                 onClick={() => setCurrentTab('analyze')}
                 className={`flex-1 py-4 px-6 rounded-2xl font-semibold flex items-center justify-center space-x-3 shadow-lg transition-all duration-300 ${
@@ -840,19 +758,7 @@ export default function Home() {
                 </svg>
                 <span>Analyze</span>
               </button>
-              <button 
-                onClick={() => setCurrentTab('custom-role')}
-                className={`flex-1 py-4 px-6 rounded-2xl font-semibold flex items-center justify-center space-x-3 shadow-lg transition-all duration-300 ${
-                  currentTab === 'custom-role' 
-                    ? 'bg-gradient-to-r from-pink-500 to-rose-500 text-white' 
-                    : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
-                }`}
-              >
-                <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 100 4m0-4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 100 4m0-4v2m0-6V4" />
-                </svg>
-                <span>Custom Role</span>
-              </button>
+
               <button 
                 onClick={() => setCurrentTab('keywords')}
                 className={`flex-1 py-4 px-6 rounded-2xl font-semibold flex items-center justify-center space-x-3 shadow-lg transition-all duration-300 ${
@@ -868,12 +774,12 @@ export default function Home() {
               </button>
             </div>
 
-            {/* Tab Content */}
-            {currentTab === 'analyze' && (
+            {/* Tab Content - Form gets replaced by Results */}
+            {currentTab === 'analyze' && !analysisResult && (
               <>
                 {/* Context Selection */}
                 <div className="space-y-6 mb-8">
-              <div className="grid grid-cols-2 gap-6">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-6">
                 <div>
                   <label className="block text-sm font-semibold text-slate-700 mb-3">Industry</label>
                   <select 
@@ -923,6 +829,23 @@ export default function Home() {
                           {role}
                         </button>
                       ))}
+                    </div>
+                  )}
+                  
+                  {/* Custom Role Input - Shows when "Other" is selected */}
+                  {role === 'Other' && (
+                    <div className="mt-4">
+                      <label className="block text-sm font-semibold text-slate-700 mb-2">Custom Role</label>
+                      <input
+                        type="text"
+                        placeholder="Type your specific role (e.g., AI Ethics Officer, Quantum Computing Specialist)"
+                        value={customRole}
+                        onChange={(e) => setCustomRole(e.target.value)}
+                        className="w-full p-4 border border-slate-200 rounded-xl focus:ring-2 focus:ring-purple-500 focus:border-purple-300 bg-white/80 backdrop-blur-sm transition-all duration-200"
+                      />
+                      <p className="text-xs text-slate-500 mt-2">
+                        💡 We'll use O*NET database to find relevant keywords for your custom role
+                      </p>
                     </div>
                   )}
                 </div>
@@ -1048,8 +971,8 @@ export default function Home() {
             {/* Action Buttons */}
             <div className="flex space-x-4">
               <button 
-                onClick={analyzeResume}
-                disabled={loading || (!resumeText.trim() && !file) || !role || !industry}
+                onClick={role === 'Other' ? performONetAnalysis : analyzeResume}
+                disabled={loading || (!resumeText.trim() && !file) || !role || !industry || (role === 'Other' && !customRole.trim())}
                 className="flex-1 bg-gradient-to-r from-purple-600 to-pink-600 text-white py-4 px-8 rounded-2xl hover:from-purple-700 hover:to-pink-700 disabled:from-slate-400 disabled:to-slate-500 disabled:cursor-not-allowed transition-all duration-300 font-semibold text-lg flex items-center justify-center space-x-3 shadow-lg hover:shadow-xl"
               >
                 {loading ? (
@@ -1062,7 +985,7 @@ export default function Home() {
                     <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 10V3L4 14h7v7l9-11h-7z" />
                     </svg>
-                    <span>Analyze Resume</span>
+                    <span>{role === 'Other' ? 'Analyze Custom Role' : 'Analyze Resume'}</span>
                   </>
                 )}
               </button>
@@ -1074,6 +997,133 @@ export default function Home() {
               </button>
             </div>
               </>
+            )}
+
+            {/* Results Section - Replaces the form completely */}
+            {currentTab === 'analyze' && analysisResult && (
+              <div className="space-y-8">
+                {/* Overall Score */}
+                <div className="text-center">
+                  <div className="text-5xl sm:text-6xl lg:text-7xl font-bold bg-gradient-to-r from-purple-600 to-pink-600 bg-clip-text text-transparent mb-4">
+                    {analysisResult.overallScore}/100
+                  </div>
+                  <div className="text-xl sm:text-2xl text-slate-700 font-semibold mb-2">Overall Resume Score</div>
+                  <div className="text-sm text-slate-500">Based on 5-factor comprehensive analysis</div>
+                </div>
+
+                {/* Three Donut Charts */}
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-6">
+                  {/* ATS Score Donut */}
+                  <div className="text-center">
+                    <div className="relative w-24 h-24 mx-auto mb-4">
+                      <svg className="w-24 h-24 transform -rotate-90" viewBox="0 0 36 36">
+                        <path
+                          d="M18 2.0845
+                            a 15.9155 15.9155 0 0 1 0 31.831
+                            a 15.9155 15.9155 0 0 1 0 -31.831"
+                          fill="none"
+                          stroke="#e5e7eb"
+                          strokeWidth="3"
+                        />
+                        <path
+                          d="M18 2.0845
+                            a 15.9155 15.9155 0 0 1 0 31.831
+                            a 15.9155 15.9155 0 0 1 0 -31.831"
+                          fill="none"
+                          stroke="#8b5cf6"
+                          strokeWidth="3"
+                          strokeDasharray={`${(analysisResult.keywordScore / 100) * 100}, 100`}
+                          strokeLinecap="round"
+                        />
+                      </svg>
+                      <div className="absolute inset-0 flex items-center justify-center">
+                        <span className="text-2xl font-bold text-purple-600">{analysisResult.keywordScore}</span>
+                      </div>
+                    </div>
+                    <div className="text-lg font-semibold text-slate-800 mb-1">ATS Score</div>
+                    <div className="text-sm text-slate-600">Keyword optimization</div>
+                  </div>
+
+                  {/* Content Quality Donut */}
+                  <div className="text-center">
+                    <div className="relative w-24 h-24 mx-auto mb-4">
+                      <svg className="w-24 h-24 transform -rotate-90" viewBox="0 0 36 36">
+                        <path
+                          d="M18 2.0845
+                            a 15.9155 15.9155 0 0 1 0 31.831
+                            a 15.9155 15.9155 0 0 1 0 -31.831"
+                          fill="none"
+                          stroke="#e5e7eb"
+                          strokeWidth="3"
+                        />
+                        <path
+                          d="M18 2.0845
+                            a 15.9155 15.9155 0 0 1 0 31.831
+                            a 15.9155 15.9155 0 0 1 0 -31.831"
+                          fill="none"
+                          stroke="#ec4899"
+                          strokeWidth="3"
+                          strokeDasharray={`${(analysisResult.contentScore / 100) * 100}, 100`}
+                          strokeLinecap="round"
+                        />
+                      </svg>
+                      <div className="absolute inset-0 flex items-center justify-center">
+                        <span className="text-2xl font-bold text-pink-600">{analysisResult.contentScore}</span>
+                      </div>
+                    </div>
+                    <div className="text-lg font-semibold text-slate-800 mb-1">Content Quality</div>
+                    <div className="text-sm text-slate-600">Grammar & achievements</div>
+                  </div>
+
+                  {/* Industry Fit Donut */}
+                  <div className="text-center">
+                    <div className="relative w-24 h-24 mx-auto mb-4">
+                      <svg className="w-24 h-24 transform -rotate-90" viewBox="0 0 36 36">
+                        <path
+                          d="M18 2.0845
+                            a 15.9155 15.9155 0 0 1 0 31.831
+                            a 15.9155 15.9155 0 0 1 0 -31.831"
+                          fill="none"
+                          stroke="#e5e7eb"
+                          strokeWidth="3"
+                        />
+                        <path
+                          d="M18 2.0845
+                            a 15.9155 15.9155 0 0 1 0 31.831
+                            a 15.9155 15.9155 0 0 1 0 -31.831"
+                          fill="none"
+                          stroke="#06b6d4"
+                          strokeWidth="3"
+                          strokeDasharray={`${(analysisResult.industryFitScore / 100) * 100}, 100`}
+                          strokeLinecap="round"
+                        />
+                      </svg>
+                      <div className="absolute inset-0 flex items-center justify-center">
+                        <span className="text-2xl font-bold text-cyan-600">{analysisResult.industryFitScore}</span>
+                      </div>
+                    </div>
+                    <div className="text-lg font-semibold text-slate-800 mb-1">Industry Fit</div>
+                    <div className="text-sm text-slate-600">Role alignment</div>
+                  </div>
+                </div>
+
+                {/* Analyze Another Resume Button */}
+                <div className="text-center pt-4">
+                  <button
+                    onClick={() => {
+                      setAnalysisResult(null);
+                      setResumeText('');
+                      setFile(null);
+                      setRole('');
+                      setRoleSearchTerm('');
+                      setCustomRole('');
+                    }}
+                    className="bg-gradient-to-r from-purple-600 to-pink-600 text-white py-3 px-6 rounded-xl hover:from-purple-700 hover:to-pink-700 transition-all duration-300 font-semibold shadow-lg hover:shadow-xl"
+                  >
+                    Analyze Another Resume
+                  </button>
+                </div>
+              </div>
             )}
 
             {/* Custom Role Tab */}
@@ -1268,78 +1318,31 @@ export default function Home() {
           </div>
         </div>
 
-        {/* Results Section */}
-        {analysisResult && (
-          <div className="mt-12 bg-white rounded-2xl shadow-xl border p-8">
-            <h3 className="text-2xl font-bold text-gray-900 mb-6">DebX Analysis Results</h3>
-            
-            {/* Overall Score */}
-            <div className="text-center mb-8">
-              <div className="text-6xl font-bold text-blue-600 mb-2">{analysisResult.overallScore}/100</div>
-              <div className="text-xl text-gray-600">Overall ATS Score</div>
-            </div>
 
-            {/* Detailed Breakdown */}
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-              <div className="bg-gray-50 rounded-lg p-6">
-                <h4 className="text-lg font-semibold text-gray-900 mb-3">Keywords Match</h4>
-                <div className="text-3xl font-bold text-green-600 mb-2">{analysisResult.keywordScore}/100</div>
-                <p className="text-sm text-gray-600">Industry-specific keywords found</p>
-              </div>
-              
-              <div className="bg-gray-50 rounded-lg p-6">
-                <h4 className="text-lg font-semibold text-gray-900 mb-3">Content Quality</h4>
-                <div className="text-3xl font-bold text-blue-600 mb-2">{analysisResult.contentScore}/100</div>
-                <p className="text-sm text-gray-600">Grammar, structure & achievements</p>
-              </div>
-              
-              <div className="bg-gray-50 rounded-lg p-6">
-                <h4 className="text-lg font-semibold text-gray-900 mb-3">Industry Fit</h4>
-                <div className="text-3xl font-bold text-purple-600 mb-2">{analysisResult.industryFitScore}/100</div>
-                <p className="text-sm text-gray-600">Alignment with industry standards</p>
-              </div>
-            </div>
-
-            {/* Recommendations */}
-            {analysisResult.recommendations && analysisResult.recommendations.length > 0 && (
-              <div className="mt-8">
-                <h4 className="text-lg font-semibold text-gray-900 mb-4">Recommendations</h4>
-                <div className="space-y-3">
-                  {analysisResult.recommendations.map((rec: string, index: number) => (
-                    <div key={index} className="flex items-start space-x-3">
-                      <div className="w-2 h-2 bg-blue-600 rounded-full mt-2 flex-shrink-0"></div>
-                      <p className="text-gray-700">{rec}</p>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
-          </div>
-        )}
 
         {/* O*NET Analysis Results */}
         {onetAnalysis && (
-          <div className="mt-12 bg-gradient-to-r from-pink-50 to-rose-50 rounded-2xl shadow-xl border border-pink-200 p-8">
+          <div className="mt-12 bg-gradient-to-r from-pink-50 to-rose-50 rounded-2xl shadow-xl border border-pink-200 p-6 sm:p-8">
             <div className="flex items-center space-x-3 mb-6">
               <div className="w-12 h-12 bg-gradient-to-br from-pink-500 to-rose-500 rounded-2xl flex items-center justify-center">
                 <svg className="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 100 4m0-4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 100 4m0-4v2m0-6V4" />
                 </svg>
               </div>
-              <h3 className="text-2xl font-bold text-gray-900">DebX O*NET Analysis Results</h3>
+              <h3 className="text-xl sm:text-2xl font-bold text-gray-900">DebX O*NET Analysis Results</h3>
             </div>
             
             {/* Role Information */}
             <div className="text-center mb-8">
-              <div className="text-4xl font-bold text-pink-600 mb-2">{onetAnalysis.role}</div>
-              <div className="text-lg text-gray-600 mb-4">{onetAnalysis.industry} • {onetAnalysis.experienceLevel}</div>
-              <div className="text-6xl font-bold text-pink-600 mb-2">{onetAnalysis.score}/100</div>
-              <div className="text-xl text-gray-600">O*NET Match Score</div>
+              <div className="text-2xl sm:text-3xl lg:text-4xl font-bold text-pink-600 mb-2">{onetAnalysis.role}</div>
+              <div className="text-base sm:text-lg text-gray-600 mb-4">{onetAnalysis.industry} • {onetAnalysis.experienceLevel}</div>
+              <div className="text-4xl sm:text-5xl lg:text-6xl font-bold text-pink-600 mb-2">{onetAnalysis.score}/100</div>
+              <div className="text-lg sm:text-xl text-gray-600">O*NET Match Score</div>
             </div>
 
             {/* Keywords Found */}
             <div className="mb-8">
-              <h4 className="text-lg font-semibold text-gray-900 mb-4">Keywords Found ({onetAnalysis.keywords.length})</h4>
+              <h4 className="text-base sm:text-lg font-semibold text-gray-900 mb-4">Keywords Found ({onetAnalysis.keywords.length})</h4>
               <div className="flex flex-wrap gap-2">
                 {onetAnalysis.keywords.map((keyword, index) => (
                   <span key={index} className="px-3 py-1 bg-pink-100 text-pink-800 rounded-full text-sm font-medium">
@@ -1354,8 +1357,8 @@ export default function Home() {
 
             {/* Skills & Tools */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
-              <div className="bg-white/60 rounded-xl p-6 border border-pink-200">
-                <h5 className="text-lg font-semibold text-gray-900 mb-3">Technical Skills Found</h5>
+              <div className="bg-white/60 rounded-xl p-4 sm:p-6 border border-pink-200">
+                <h5 className="text-base sm:text-lg font-semibold text-gray-900 mb-3">Technical Skills Found</h5>
                 <div className="space-y-2">
                   {onetAnalysis.skills.map((skill, index) => (
                     <div key={index} className="flex items-center space-x-2">
@@ -1369,8 +1372,8 @@ export default function Home() {
                 </div>
               </div>
               
-              <div className="bg-white/60 rounded-xl p-6 border border-pink-200">
-                <h5 className="text-lg font-semibold text-gray-900 mb-3">Tools & Technologies</h5>
+              <div className="bg-white/60 rounded-xl p-4 sm:p-6 border border-pink-200">
+                <h5 className="text-base sm:text-lg font-semibold text-gray-900 mb-3">Tools & Technologies</h5>
                 <div className="space-y-2">
                   {onetAnalysis.tools.map((tool, index) => (
                     <div key={index} className="flex items-center space-x-2">
@@ -1387,8 +1390,8 @@ export default function Home() {
 
             {/* Recommendations */}
             {onetAnalysis.recommendations && onetAnalysis.recommendations.length > 0 && (
-              <div className="bg-white/60 rounded-xl p-6 border border-pink-200">
-                <h4 className="text-lg font-semibold text-gray-900 mb-4">DebX O*NET Recommendations</h4>
+                              <div className="bg-white/60 rounded-xl p-4 sm:p-6 border border-pink-200">
+                  <h4 className="text-base sm:text-lg font-semibold text-gray-900 mb-4">DebX O*NET Recommendations</h4>
                 <div className="space-y-3">
                   {onetAnalysis.recommendations.map((rec: string, index: number) => (
                     <div key={index} className="flex items-start space-x-3">

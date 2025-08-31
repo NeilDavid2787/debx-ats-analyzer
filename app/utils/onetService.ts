@@ -37,6 +37,11 @@ export interface ONetKeywordAnalysis {
   tools: string[];
   recommendations: string[];
   score: number;
+  // MVP-Compatible format - same structure as regular ATS analysis
+  overallScore: number;
+  keywordScore: number;
+  contentScore: number;
+  industryFitScore: number;
 }
 
 // O*NET API Base URL and endpoints
@@ -45,6 +50,152 @@ const ONET_VERSION = 'v1.3';
 
 // Mock O*NET data for development (in production, this would be real API calls)
 const MOCK_ONET_DATA: Record<string, ONetOccupation> = {
+  'servicenow-engineer': {
+    code: '15-1132.00',
+    title: 'ServiceNow Engineer',
+    description: 'Design, develop, and maintain ServiceNow platform solutions for IT service management.',
+    tasks: [
+      'Configure and customize ServiceNow modules and workflows',
+      'Develop custom applications and integrations',
+      'Implement ITIL processes and best practices',
+      'Create and maintain technical documentation',
+      'Provide technical support and training to end users'
+    ],
+    skills: {
+      technical: [
+        'ServiceNow Platform',
+        'JavaScript',
+        'HTML/CSS',
+        'REST APIs',
+        'ITIL Framework',
+        'Workflow Design',
+        'Service Catalog',
+        'Change Management',
+        'Incident Management',
+        'Problem Management'
+      ],
+      soft: [
+        'Problem Solving',
+        'Communication',
+        'Project Management',
+        'Customer Service',
+        'Analytical Thinking',
+        'Team Collaboration'
+      ],
+      tools: [
+        'ServiceNow Studio',
+        'ServiceNow APIs',
+        'Git',
+        'JIRA',
+        'Postman',
+        'ServiceNow Mobile App'
+      ],
+      knowledge: [
+        'IT Service Management',
+        'Software Development',
+        'Database Management',
+        'System Integration',
+        'Business Process Design'
+      ]
+    },
+    education: [
+      'Bachelor\'s in Computer Science',
+      'Bachelor\'s in Information Technology',
+      'ServiceNow Certification',
+      'ITIL Foundation Certification'
+    ],
+    experience: [
+      'Entry: 0-2 years in IT or software development',
+      'Mid: 3-5 years in ServiceNow development',
+      'Senior: 5+ years with platform architecture experience'
+    ],
+    salary: {
+      median: 95000,
+      range: '$70,000 - $130,000'
+    },
+    outlook: 'Excellent - High demand for ServiceNow expertise',
+    related: [
+      'IT Service Manager',
+      'Software Developer',
+      'Business Analyst',
+      'System Administrator'
+    ]
+  },
+  'backend-engineer': {
+    code: '15-1133.00',
+    title: 'Backend Engineer',
+    description: 'Develop and maintain server-side applications, APIs, and database systems.',
+    tasks: [
+      'Design and implement scalable backend architectures',
+      'Develop RESTful APIs and microservices',
+      'Optimize database performance and queries',
+      'Implement security and authentication systems',
+      'Monitor and maintain production systems'
+    ],
+    skills: {
+      technical: [
+        'Backend Development',
+        'API Design',
+        'Database Design',
+        'Server Architecture',
+        'Microservices',
+        'Cloud Platforms',
+        'Containerization',
+        'CI/CD Pipelines',
+        'Performance Optimization',
+        'Security Best Practices'
+      ],
+      soft: [
+        'Problem Solving',
+        'System Design',
+        'Code Review',
+        'Documentation',
+        'Team Collaboration',
+        'Continuous Learning'
+      ],
+      tools: [
+        'Node.js',
+        'Python',
+        'Java',
+        'PostgreSQL',
+        'MongoDB',
+        'Redis',
+        'Docker',
+        'Kubernetes',
+        'AWS/Azure/GCP',
+        'Git'
+      ],
+      knowledge: [
+        'Software Architecture',
+        'Database Systems',
+        'Distributed Systems',
+        'Network Protocols',
+        'Security Principles'
+      ]
+    },
+    education: [
+      'Bachelor\'s in Computer Science',
+      'Bachelor\'s in Software Engineering',
+      'Relevant Programming Certifications',
+      'Cloud Platform Certifications'
+    ],
+    experience: [
+      'Entry: 0-2 years in software development',
+      'Mid: 3-5 years in backend development',
+      'Senior: 5+ years with architecture experience'
+    ],
+    salary: {
+      median: 110000,
+      range: '$80,000 - $150,000'
+    },
+    outlook: 'Excellent - High demand for backend expertise',
+    related: [
+      'Full Stack Developer',
+      'DevOps Engineer',
+      'Software Architect',
+      'Database Administrator'
+    ]
+  },
   'digital-forensics-analyst': {
     code: '15-1299.08',
     title: 'Digital Forensics Analyst',
@@ -270,31 +421,71 @@ export async function searchONetOccupations(query: string): Promise<ONetSearchRe
     const searchTerm = query.toLowerCase();
     const matchingOccupations: ONetOccupation[] = [];
     
-    // Search through mock data
+    // First, try exact matches
     Object.entries(MOCK_ONET_DATA).forEach(([key, occupation]) => {
       if (
         occupation.title.toLowerCase().includes(searchTerm) ||
-        occupation.description.toLowerCase().includes(searchTerm) ||
-        occupation.skills.technical.some(skill => 
-          skill.toLowerCase().includes(searchTerm)
-        ) ||
-        occupation.skills.knowledge.some(knowledge => 
-          knowledge.toLowerCase().includes(searchTerm)
-        )
+        key.toLowerCase().includes(searchTerm)
       ) {
         matchingOccupations.push(occupation);
       }
     });
     
-    // If no exact matches, return similar roles
+    // If no exact matches, try partial matches
     if (matchingOccupations.length === 0) {
-      // Return some general cybersecurity roles
+      Object.entries(MOCK_ONET_DATA).forEach(([key, occupation]) => {
+        if (
+          occupation.description.toLowerCase().includes(searchTerm) ||
+          occupation.skills.technical.some(skill => 
+            skill.toLowerCase().includes(searchTerm)
+          ) ||
+          occupation.skills.knowledge.some(knowledge => 
+            knowledge.toLowerCase().includes(searchTerm)
+          )
+        ) {
+          matchingOccupations.push(occupation);
+        }
+      });
+    }
+    
+    // If still no matches, return role-specific suggestions based on keywords
+    if (matchingOccupations.length === 0) {
+      if (searchTerm.includes('servicenow') || searchTerm.includes('service now')) {
+        return {
+          occupations: [MOCK_ONET_DATA['servicenow-engineer']],
+          total: 1,
+          query
+        };
+      } else if (searchTerm.includes('backend') || searchTerm.includes('back end') || searchTerm.includes('server')) {
+        return {
+          occupations: [MOCK_ONET_DATA['backend-engineer']],
+          total: 1,
+          query
+        };
+      } else if (searchTerm.includes('forensic') || searchTerm.includes('cyber') || searchTerm.includes('security')) {
+        return {
+          occupations: [MOCK_ONET_DATA['digital-forensics-analyst']],
+          total: 1,
+          query
+        };
+      } else if (searchTerm.includes('blockchain') || searchTerm.includes('crypto')) {
+        return {
+          occupations: [MOCK_ONET_DATA['blockchain-security-analyst']],
+          total: 1,
+          query
+        };
+      } else if (searchTerm.includes('quantum')) {
+        return {
+          occupations: [MOCK_ONET_DATA['quantum-security-engineer']],
+          total: 1,
+          query
+        };
+      }
+      
+      // Default fallback - return all available roles
       return {
-        occupations: [
-          MOCK_ONET_DATA['digital-forensics-analyst'],
-          MOCK_ONET_DATA['blockchain-security-analyst']
-        ],
-        total: 2,
+        occupations: Object.values(MOCK_ONET_DATA),
+        total: Object.keys(MOCK_ONET_DATA).length,
         query
       };
     }
@@ -345,22 +536,8 @@ export async function analyzeResumeWithONet(
     const occupation = await getONetOccupation(role);
     
     if (!occupation) {
-      // Fallback analysis for unknown roles
-      return {
-        role,
-        industry,
-        experienceLevel,
-        keywords: ['cybersecurity', 'information security', 'risk management'],
-        skills: ['problem solving', 'analytical thinking', 'communication'],
-        tools: ['security tools', 'monitoring systems', 'analysis software'],
-        recommendations: [
-          'Include specific cybersecurity tools and technologies',
-          'Highlight quantifiable security achievements',
-          'Add relevant certifications',
-          'Showcase incident response experience'
-        ],
-        score: 65
-      };
+      // SMART FALLBACK: Content-based analysis when role not found
+      return await performSmartContentAnalysis(resumeText, role, industry, experienceLevel);
     }
     
     // Extract keywords from resume text
@@ -446,7 +623,12 @@ export async function analyzeResumeWithONet(
       skills: foundSkills,
       tools: foundTools,
       recommendations: recommendations.slice(0, 6), // Limit to 6 recommendations
-      score: Math.max(0, Math.min(100, adjustedScore))
+      score: Math.max(0, Math.min(100, adjustedScore)),
+      // MVP-Compatible format - same structure as regular ATS analysis
+      overallScore: Math.max(0, Math.min(100, adjustedScore)),
+      keywordScore: Math.round((foundKeywords.length / totalKeywords) * 100),
+      contentScore: Math.max(0, Math.min(100, adjustedScore)),
+      industryFitScore: Math.max(0, Math.min(100, adjustedScore))
     };
     
   } catch (error) {
@@ -483,4 +665,288 @@ export async function getIndustryKeywords(role: string, industry: string): Promi
     console.error('Error getting industry keywords:', error);
     return ['security', 'analysis', 'management'];
   }
+}
+
+// SMART CONTENT ANALYSIS: Analyzes resume content directly when role not found
+async function performSmartContentAnalysis(
+  resumeText: string,
+  role: string,
+  industry: string,
+  experienceLevel: string
+): Promise<ONetKeywordAnalysis> {
+  try {
+    const resumeLower = resumeText.toLowerCase();
+    
+    // 1. CONTENT QUALITY ANALYSIS (40% of score)
+    const contentScore = analyzeResumeContentQuality(resumeText, experienceLevel);
+    
+    // 2. INDUSTRY FIT ANALYSIS (30% of score)
+    const industryScore = analyzeIndustryFit(resumeText, industry);
+    
+    // 3. EXPERIENCE LEVEL ANALYSIS (30% of score)
+    const experienceScore = analyzeExperienceLevelFit(resumeText, experienceLevel);
+    
+    // 4. CALCULATE SMART OVERALL SCORE
+    const overallScore = Math.round(
+      (contentScore * 0.4) + 
+      (industryScore * 0.3) + 
+      (experienceScore * 0.3)
+    );
+    
+    // 5. EXTRACT RELEVANT KEYWORDS FROM RESUME CONTENT
+    const extractedKeywords = extractRelevantKeywords(resumeText, industry);
+    const extractedSkills = extractRelevantSkills(resumeText, industry);
+    const extractedTools = extractRelevantTools(resumeText, industry);
+    
+    // 6. GENERATE SMART RECOMMENDATIONS
+    const recommendations = generateSmartRecommendations(
+      contentScore, 
+      industryScore, 
+      experienceScore, 
+      industry, 
+      experienceLevel
+    );
+    
+    return {
+      role: `Custom Role: ${role}`,
+      industry,
+      experienceLevel,
+      keywords: extractedKeywords,
+      skills: extractedSkills,
+      tools: extractedTools,
+      recommendations,
+      score: overallScore,
+      // MVP-Compatible format - same structure as regular ATS analysis
+      overallScore: overallScore,
+      keywordScore: industryScore,
+      contentScore: contentScore,
+      industryFitScore: experienceScore
+    };
+    
+  } catch (error) {
+    console.error('Error in smart content analysis:', error);
+    // Ultimate fallback
+    return {
+      role: `Custom Role: ${role}`,
+      industry,
+      experienceLevel,
+      keywords: ['resume analysis', 'content review', 'skill assessment'],
+      skills: ['content analysis', 'skill identification'],
+      tools: ['resume optimization tools'],
+      recommendations: [
+        'Review your resume content for clarity and impact',
+        'Ensure all achievements are quantified',
+        'Include relevant industry keywords',
+        'Highlight skills appropriate for your experience level'
+      ],
+      score: 50,
+      // MVP-Compatible format - same structure as regular ATS analysis
+      overallScore: 50,
+      keywordScore: 50,
+      contentScore: 50,
+      industryFitScore: 50
+    };
+  }
+}
+
+// Analyze resume content quality based on experience level
+function analyzeResumeContentQuality(resumeText: string, experienceLevel: string): number {
+  let score = 0;
+  const text = resumeText.toLowerCase();
+  
+  // Grammar and structure (25 points)
+  const sentences = resumeText.split(/[.!?]+/).filter(s => s.trim().length > 0);
+  const avgSentenceLength = sentences.reduce((sum, s) => sum + s.length, 0) / sentences.length;
+  
+  if (avgSentenceLength > 10 && avgSentenceLength < 50) score += 15;
+  if (text.includes('achieved') || text.includes('improved') || text.includes('increased')) score += 10;
+  
+  // Quantified achievements (25 points)
+  const hasNumbers = /\d+%|\d+x|\$\d+|\d+ people|\d+ projects/.test(text);
+  if (hasNumbers) score += 25;
+  
+  // Professional formatting (25 points)
+  if (text.includes('experience') || text.includes('skills') || text.includes('education')) score += 15;
+  if (text.includes('certification') || text.includes('certified')) score += 10;
+  
+  // Contact and professional presence (25 points)
+  if (text.includes('linkedin') || text.includes('@') || text.includes('phone')) score += 15;
+  if (text.includes('github') || text.includes('portfolio')) score += 10;
+  
+  return Math.min(100, score);
+}
+
+// Analyze industry fit based on resume content
+function analyzeIndustryFit(resumeText: string, industry: string): number {
+  let score = 0;
+  const text = resumeText.toLowerCase();
+  
+  // Industry-specific keyword matching
+  const industryKeywords: Record<string, string[]> = {
+    'tech': ['software', 'programming', 'development', 'technology', 'code', 'api', 'database', 'cloud', 'ai', 'machine learning'],
+    'finance': ['financial', 'banking', 'investment', 'risk', 'compliance', 'audit', 'budget', 'revenue', 'profit', 'market'],
+    'healthcare': ['medical', 'patient', 'clinical', 'healthcare', 'treatment', 'diagnosis', 'care', 'hospital', 'pharmacy'],
+    'government': ['government', 'federal', 'compliance', 'regulations', 'policy', 'public', 'administration', 'security clearance']
+  };
+  
+  const relevantKeywords = industryKeywords[industry.toLowerCase()] || industryKeywords['tech'];
+  const foundKeywords = relevantKeywords.filter(keyword => text.includes(keyword));
+  
+  score = Math.round((foundKeywords.length / relevantKeywords.length) * 100);
+  return Math.min(100, Math.max(20, score)); // Minimum 20, maximum 100
+}
+
+// Analyze experience level appropriateness
+function analyzeExperienceLevelFit(resumeText: string, experienceLevel: string): number {
+  let score = 0;
+  const text = resumeText.toLowerCase();
+  
+  switch (experienceLevel.toLowerCase()) {
+    case 'student/fresher':
+      // Students should focus on education, projects, internships
+      if (text.includes('education') || text.includes('university') || text.includes('college')) score += 30;
+      if (text.includes('project') || text.includes('internship') || text.includes('volunteer')) score += 40;
+      if (text.includes('certification') || text.includes('course')) score += 30;
+      break;
+      
+    case 'entry':
+      // Entry level should have some experience and skills
+      if (text.includes('experience') || text.includes('worked') || text.includes('job')) score += 40;
+      if (text.includes('skill') || text.includes('technology') || text.includes('tool')) score += 30;
+      if (text.includes('project') || text.includes('achievement')) score += 30;
+      break;
+      
+    case 'mid':
+      // Mid level should have substantial experience and achievements
+      if (text.includes('experience') || text.includes('years')) score += 25;
+      if (text.includes('achieved') || text.includes('improved') || text.includes('led')) score += 35;
+      if (text.includes('team') || text.includes('managed') || text.includes('supervised')) score += 40;
+      break;
+      
+    case 'senior':
+      // Senior level should have leadership and strategic impact
+      if (text.includes('led') || text.includes('managed') || text.includes('supervised')) score += 30;
+      if (text.includes('strategy') || text.includes('strategic') || text.includes('vision')) score += 35;
+      if (text.includes('impact') || text.includes('transformed') || text.includes('improved')) score += 35;
+      break;
+      
+    case 'executive':
+      // Executive level should have business impact and leadership
+      if (text.includes('executive') || text.includes('director') || text.includes('vp')) score += 30;
+      if (text.includes('business') || text.includes('revenue') || text.includes('growth')) score += 35;
+      if (text.includes('led') || text.includes('managed') || text.includes('oversaw')) score += 35;
+      break;
+  }
+  
+  return Math.min(100, score);
+}
+
+// Extract relevant keywords from resume content
+function extractRelevantKeywords(resumeText: string, industry: string): string[] {
+  const text = resumeText.toLowerCase();
+  const keywords: string[] = [];
+  
+  // Common professional keywords
+  const commonKeywords = ['leadership', 'communication', 'problem solving', 'teamwork', 'project management'];
+  commonKeywords.forEach(keyword => {
+    if (text.includes(keyword)) keywords.push(keyword);
+  });
+  
+  // Industry-specific keywords
+  const industryKeywords: Record<string, string[]> = {
+    'tech': ['software', 'programming', 'development', 'technology', 'code', 'api', 'database', 'cloud'],
+    'finance': ['financial', 'banking', 'investment', 'risk', 'compliance', 'audit', 'budget'],
+    'healthcare': ['medical', 'patient', 'clinical', 'healthcare', 'treatment', 'diagnosis'],
+    'government': ['government', 'federal', 'compliance', 'regulations', 'policy', 'public']
+  };
+  
+  const relevantKeywords = industryKeywords[industry.toLowerCase()] || industryKeywords['tech'];
+  relevantKeywords.forEach(keyword => {
+    if (text.includes(keyword)) keywords.push(keyword);
+  });
+  
+  return keywords.slice(0, 10); // Limit to top 10
+}
+
+// Extract relevant skills from resume content
+function extractRelevantSkills(resumeText: string, industry: string): string[] {
+  const text = resumeText.toLowerCase();
+  const skills: string[] = [];
+  
+  // Technical skills
+  const technicalSkills = ['programming', 'analysis', 'design', 'testing', 'deployment', 'maintenance'];
+  technicalSkills.forEach(skill => {
+    if (text.includes(skill)) skills.push(skill);
+  });
+  
+  // Soft skills
+  const softSkills = ['leadership', 'communication', 'teamwork', 'problem solving', 'time management'];
+  softSkills.forEach(skill => {
+    if (text.includes(skill)) skills.push(skill);
+  });
+  
+  return skills.slice(0, 8); // Limit to top 8
+}
+
+// Extract relevant tools from resume content
+function extractRelevantTools(resumeText: string, industry: string): string[] {
+  const text = resumeText.toLowerCase();
+  const tools: string[] = [];
+  
+  // Common tools
+  const commonTools = ['microsoft office', 'excel', 'word', 'powerpoint', 'google', 'slack', 'zoom'];
+  commonTools.forEach(tool => {
+    if (text.includes(tool)) tools.push(tool);
+  });
+  
+  // Industry-specific tools
+  const industryTools: Record<string, string[]> = {
+    'tech': ['git', 'github', 'jira', 'confluence', 'docker', 'kubernetes', 'aws', 'azure'],
+    'finance': ['excel', 'quickbooks', 'sap', 'oracle', 'bloomberg', 'reuters'],
+    'healthcare': ['epic', 'cerner', 'meditech', 'allscripts', 'practice fusion'],
+    'government': ['microsoft office', 'sharepoint', 'outlook', 'adobe acrobat']
+  };
+  
+  const relevantTools = industryTools[industry.toLowerCase()] || industryTools['tech'];
+  relevantTools.forEach(tool => {
+    if (text.includes(tool)) tools.push(tool);
+  });
+  
+  return tools.slice(0, 6); // Limit to top 6
+}
+
+// Generate smart recommendations based on analysis
+function generateSmartRecommendations(
+  contentScore: number,
+  industryScore: number,
+  experienceScore: number,
+  industry: string,
+  experienceLevel: string
+): string[] {
+  const recommendations: string[] = [];
+  
+  // Content quality recommendations
+  if (contentScore < 60) {
+    recommendations.push('Improve resume structure and formatting');
+    recommendations.push('Add more quantified achievements with specific metrics');
+  }
+  
+  // Industry fit recommendations
+  if (industryScore < 60) {
+    recommendations.push(`Include more ${industry}-specific keywords and terminology`);
+    recommendations.push(`Highlight relevant ${industry} experience and projects`);
+  }
+  
+  // Experience level recommendations
+  if (experienceScore < 60) {
+    recommendations.push(`Focus on ${experienceLevel}-appropriate content and achievements`);
+    recommendations.push(`Adjust resume content to match ${experienceLevel} expectations`);
+  }
+  
+  // General recommendations
+  recommendations.push('Ensure all achievements are quantified with specific numbers');
+  recommendations.push('Include relevant certifications and training');
+  recommendations.push('Highlight leadership and teamwork experiences');
+  
+  return recommendations.slice(0, 6); // Limit to 6 recommendations
 }
