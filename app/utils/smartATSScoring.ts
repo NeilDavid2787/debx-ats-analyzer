@@ -13,6 +13,47 @@ export class SmartATSScoring {
   private static techKeywordParser: TechKeywordParser | null = null;
   private static isInitialized = false;
 
+  // Enhanced keyword synonyms and variations for better matching
+  private static readonly KEYWORD_SYNONYMS: Record<string, string[]> = {
+    'machine learning': ['ml', 'ai', 'artificial intelligence', 'deep learning', 'neural networks'],
+    'data science': ['analytics', 'data analysis', 'statistical analysis', 'predictive modeling'],
+    'software engineering': ['software development', 'programming', 'coding', 'application development'],
+    'cloud computing': ['aws', 'azure', 'gcp', 'cloud infrastructure', 'distributed systems'],
+    'database': ['sql', 'nosql', 'data storage', 'dbms', 'data management'],
+    'api': ['rest api', 'graphql', 'web services', 'microservices', 'integration'],
+    'devops': ['ci/cd', 'automation', 'deployment', 'infrastructure as code', 'containerization'],
+    'cybersecurity': ['security', 'information security', 'network security', 'threat detection'],
+    'project management': ['agile', 'scrum', 'leadership', 'team coordination', 'delivery'],
+    'business intelligence': ['bi', 'reporting', 'data visualization', 'dashboards', 'analytics']
+  };
+
+  // Industry-specific scoring adjustments
+  private static readonly INDUSTRY_SCORING: Record<string, {
+    keywordWeight: number;
+    contentWeight: number;
+    baseScore: number;
+    keywordBonus: number;
+  }> = {
+    'tech': { keywordWeight: 0.30, contentWeight: 0.25, baseScore: 45, keywordBonus: 25 },
+    'finance': { keywordWeight: 0.25, contentWeight: 0.30, baseScore: 40, keywordBonus: 20 },
+    'healthcare': { keywordWeight: 0.20, contentWeight: 0.35, baseScore: 35, keywordBonus: 15 },
+    'government': { keywordWeight: 0.15, contentWeight: 0.40, baseScore: 30, keywordBonus: 10 }
+  };
+
+  // Experience level scoring adjustments
+  private static readonly EXPERIENCE_SCORING: Record<string, {
+    baseScore: number;
+    maxScore: number;
+    keywordBonus: number;
+    contentBonus: number;
+  }> = {
+    'student/fresher': { baseScore: 35, maxScore: 75, keywordBonus: 15, contentBonus: 20 },
+    'entry': { baseScore: 40, maxScore: 80, keywordBonus: 20, contentBonus: 25 },
+    'mid': { baseScore: 45, maxScore: 85, keywordBonus: 25, contentBonus: 30 },
+    'senior': { baseScore: 50, maxScore: 90, keywordBonus: 30, contentBonus: 35 },
+    'executive': { baseScore: 55, maxScore: 95, keywordBonus: 35, contentBonus: 40 }
+  };
+
   static async initialize(): Promise<void> {
     if (this.isInitialized) return;
     
@@ -45,17 +86,17 @@ export class SmartATSScoring {
       return this.performGenericAnalysis(resumeText, role, industry);
     }
 
-    // Perform comprehensive 5-factor analysis
-    const keywordAnalysis = this.analyzeKeywords(normalizedText, roleKeywords, experienceLevel);
-    const contentAnalysis = this.analyzeContent(resumeText, roleKeywords, experienceLevel);
-    const structureAnalysis = this.analyzeStructure(resumeText);
-    const achievementAnalysis = this.analyzeAchievements(resumeText);
-    const industryAnalysis = this.analyzeIndustryFit(normalizedText, role, industry);
-    const formattingAnalysis = this.analyzeFormattingAndStructure(resumeText);
-    const technicalParsingAnalysis = this.analyzeTechnicalParsingReadiness(resumeText);
+    // Enhanced 5-factor analysis with industry-specific adjustments
+    const keywordAnalysis = this.analyzeKeywordsEnhanced(normalizedText, roleKeywords, role, industry, experienceLevel);
+    const contentAnalysis = this.analyzeContentEnhanced(resumeText, roleKeywords, role, industry, experienceLevel);
+    const structureAnalysis = this.analyzeStructureEnhanced(resumeText, experienceLevel);
+    const achievementAnalysis = this.analyzeAchievementsEnhanced(resumeText, experienceLevel);
+    const industryAnalysis = this.analyzeIndustryFitEnhanced(normalizedText, role, industry, experienceLevel);
+    const formattingAnalysis = this.analyzeFormattingAndStructureEnhanced(resumeText, experienceLevel);
+    const technicalParsingAnalysis = this.analyzeTechnicalParsingReadinessEnhanced(resumeText, experienceLevel);
 
-    // Calculate weighted scores using the 5-factor system
-    const overallScore = this.calculateOverallScore({
+    // Calculate weighted scores using enhanced system
+    const overallScore = this.calculateOverallScoreEnhanced({
       keywordScore: keywordAnalysis.totalScore,
       contentScore: contentAnalysis.score,
       structureScore: structureAnalysis.score,
@@ -63,188 +104,237 @@ export class SmartATSScoring {
       industryFitScore: industryAnalysis.score,
       formattingScore: formattingAnalysis.score,
       technicalParsingScore: technicalParsingAnalysis.score,
-      experienceLevel
+      experienceLevel,
+      industry
     });
-
-    // Generate recommendations
-    const recommendations = this.generateRecommendations(
-      keywordAnalysis,
-      contentAnalysis,
-      structureAnalysis,
-      achievementAnalysis,
-      formattingAnalysis,
-      technicalParsingAnalysis,
-      roleKeywords,
-      experienceLevel
-    );
 
     return {
       overallScore: Math.round(overallScore),
       keywordScore: Math.round(keywordAnalysis.totalScore),
       contentScore: Math.round(contentAnalysis.score),
       industryFitScore: Math.round(industryAnalysis.score),
-      // MVP-Only: Remove detailed breakdown and recommendations
       dataSource: 'TECH_KEYWORDS'
     };
   }
 
-  private static analyzeKeywords(
+  private static analyzeKeywordsEnhanced(
     normalizedText: string, 
     roleKeywords: string[], 
+    role: string,
+    industry: string,
     experienceLevel: string
   ) {
-    // Focus on top 12 keywords for realistic scoring
-    const topKeywords = roleKeywords.slice(0, 12);
+    const industryConfig = this.INDUSTRY_SCORING[industry.toLowerCase()] || this.INDUSTRY_SCORING['tech'];
+    const experienceConfig = this.EXPERIENCE_SCORING[experienceLevel.toLowerCase()] || this.EXPERIENCE_SCORING['mid'];
+    
+    // Enhanced keyword matching with synonyms and variations
     const foundKeywords: string[] = [];
     const missingKeywords: string[] = [];
-
-    topKeywords.forEach(keyword => {
-      if (normalizedText.includes(keyword.toLowerCase())) {
+    let synonymBonus = 0;
+    
+    // Check primary keywords
+    roleKeywords.slice(0, 15).forEach(keyword => {
+      const keywordLower = keyword.toLowerCase();
+      if (normalizedText.includes(keywordLower)) {
         foundKeywords.push(keyword);
       } else {
-        missingKeywords.push(keyword);
+        // Check synonyms and variations
+        const synonyms = this.KEYWORD_SYNONYMS[keywordLower] || [];
+        const foundSynonym = synonyms.some(synonym => normalizedText.includes(synonym));
+        if (foundSynonym) {
+          foundKeywords.push(`${keyword} (synonym: ${synonyms.find(s => normalizedText.includes(s))})`);
+          synonymBonus += 2; // Bonus for finding synonyms
+        } else {
+          missingKeywords.push(keyword);
+        }
       }
     });
 
-    const matchRatio = foundKeywords.length / topKeywords.length;
-    const baseScore = 20; // Base score for having keywords
-    const keywordBonus = Math.round(matchRatio * 60); // Up to 60 points for keyword matches
-    const totalScore = Math.min(100, baseScore + keywordBonus);
+    // Calculate enhanced score
+    const matchRatio = foundKeywords.length / Math.max(roleKeywords.slice(0, 15).length, 1);
+    const baseScore = experienceConfig.baseScore;
+    const keywordBonus = Math.round(matchRatio * experienceConfig.keywordBonus);
+    const totalScore = Math.min(100, baseScore + keywordBonus + synonymBonus);
 
     return {
       totalScore,
       breakdown: {
-        coreKeywords: { found: foundKeywords.slice(0, 4), missing: missingKeywords.slice(0, 4), score: Math.round(matchRatio * 100) },
-        secondaryKeywords: { found: foundKeywords.slice(4, 8), missing: missingKeywords.slice(4, 8), score: Math.round(matchRatio * 100) },
-        tertiaryKeywords: { found: foundKeywords.slice(8, 12), missing: missingKeywords.slice(8, 12), score: Math.round(matchRatio * 100) },
-        bonusKeywords: { found: [], missing: [], score: 0 },
-        actionVerbs: { found: [], missing: [], score: 0 }
+        coreKeywords: { found: foundKeywords.slice(0, 5), missing: missingKeywords.slice(0, 5), score: Math.round(matchRatio * 100) },
+        secondaryKeywords: { found: foundKeywords.slice(5, 10), missing: missingKeywords.slice(5, 10), score: Math.round(matchRatio * 100) },
+        tertiaryKeywords: { found: foundKeywords.slice(10, 15), missing: missingKeywords.slice(10, 15), score: Math.round(matchRatio * 100) },
+        synonymBonus: { score: synonymBonus }
       }
     };
   }
 
-  private static analyzeContent(resumeText: string, roleKeywords: string[], experienceLevel: string) {
-    let score = 0;
+  private static analyzeContentEnhanced(
+    resumeText: string, 
+    roleKeywords: string[], 
+    role: string,
+    industry: string,
+    experienceLevel: string
+  ) {
+    const experienceConfig = this.EXPERIENCE_SCORING[experienceLevel.toLowerCase()] || this.EXPERIENCE_SCORING['mid'];
+    let score = experienceConfig.baseScore;
+    const normalizedText = resumeText.toLowerCase();
     
-    // Check for quantified achievements
+    // Enhanced quantified achievements detection
     const achievementPatterns = [
-      /\d+%/g, // Percentage improvements
-      /\$\d+/g, // Dollar amounts
-      /\d+\+?\s*(?:users|customers|clients|projects)/gi, // User/customer counts
-      /increased|decreased|improved|reduced|optimized/gi // Action words
+      { pattern: /\d+%/g, weight: 8, description: 'Percentage improvements' },
+      { pattern: /\$\d+[kKmMbB]?/g, weight: 8, description: 'Monetary impact' },
+      { pattern: /\d+\+?\s*(?:users|customers|clients|projects|teams|systems)/gi, weight: 6, description: 'Scale metrics' },
+      { pattern: /increased|decreased|improved|reduced|optimized|enhanced|accelerated/gi, weight: 4, description: 'Action verbs' },
+      { pattern: /led|managed|supervised|coordinated|orchestrated/gi, weight: 6, description: 'Leadership actions' },
+      { pattern: /from\s+\d+%?\s+to\s+\d+%?/gi, weight: 10, description: 'Before/after metrics' }
     ];
     
-    achievementPatterns.forEach(pattern => {
-      if (pattern.test(resumeText)) score += 15;
+    achievementPatterns.forEach(({ pattern, weight, description }) => {
+      const matches = resumeText.match(pattern);
+      if (matches) {
+        score += Math.min(weight * 2, matches.length * weight);
+      }
     });
 
-    // Check for technical depth
+    // Enhanced technical depth analysis
     const technicalPatterns = [
-      /algorithm|architecture|framework|protocol|api|database|cloud|security/gi
+      { pattern: /algorithm|architecture|framework|protocol|api|database|cloud|security/gi, weight: 3 },
+      { pattern: /machine learning|deep learning|ai|artificial intelligence|nlp|computer vision/gi, weight: 4 },
+      { pattern: /microservices|distributed systems|scalability|performance|optimization/gi, weight: 3 },
+      { pattern: /agile|scrum|kanban|waterfall|project management/gi, weight: 2 }
     ];
     
-    technicalPatterns.forEach(pattern => {
-      if (pattern.test(resumeText)) score += 10;
+    technicalPatterns.forEach(({ pattern, weight }) => {
+      if (pattern.test(resumeText)) score += weight;
     });
 
-    // Experience level adjustments
-    switch (experienceLevel.toLowerCase()) {
-      case 'student/fresher':
-        score = Math.min(score, 60);
-        break;
-      case 'entry':
-        score = Math.min(score, 70);
-        break;
-      case 'mid':
-        score = Math.min(score, 80);
-        break;
-      case 'senior':
-        score = Math.min(score, 90);
-        break;
-      case 'executive':
-        score = Math.min(score, 100);
-        break;
-    }
+    // Skills-to-role alignment bonus
+    const roleSpecificSkills = this.getRoleSpecificSkills(role);
+    const foundSkills = roleSpecificSkills.filter(skill => 
+      normalizedText.includes(skill.toLowerCase())
+    );
+    const skillAlignmentBonus = Math.min(15, (foundSkills.length / roleSpecificSkills.length) * 15);
+    score += skillAlignmentBonus;
 
-    return { score: Math.min(100, Math.max(20, score)) };
+    return { score: Math.min(experienceConfig.maxScore, Math.max(experienceConfig.baseScore, score)) };
   }
 
-  private static analyzeStructure(resumeText: string) {
-    let score = 20; // Base score
+  private static analyzeStructureEnhanced(resumeText: string, experienceLevel: string) {
+    const experienceConfig = this.EXPERIENCE_SCORING[experienceLevel.toLowerCase()] || this.EXPERIENCE_SCORING['mid'];
+    let score = experienceConfig.baseScore;
     
-    // Check for proper sections
+    // Enhanced section detection
+    const requiredSections = ['experience', 'education', 'skills'];
+    const optionalSections = ['projects', 'achievements', 'certifications', 'publications'];
+    
+    requiredSections.forEach(section => {
+      if (resumeText.toLowerCase().includes(section)) score += 8;
+    });
+    
+    optionalSections.forEach(section => {
+      if (resumeText.toLowerCase().includes(section)) score += 4;
+    });
+    
+    // Enhanced formatting checks
+    if (resumeText.includes('•') || resumeText.includes('-') || resumeText.includes('*')) score += 6;
+    if (/\d{4}/.test(resumeText)) score += 6;
+    if (resumeText.includes('@') && resumeText.includes('.')) score += 6;
+    if (resumeText.length > 800 && resumeText.length < 3000) score += 8; // Optimal length
+    
+    return { score: Math.min(experienceConfig.maxScore, Math.max(experienceConfig.baseScore, score)) };
+  }
+
+  private static analyzeAchievementsEnhanced(resumeText: string, experienceLevel: string) {
+    const experienceConfig = this.EXPERIENCE_SCORING[experienceLevel.toLowerCase()] || this.EXPERIENCE_SCORING['mid'];
+    let score = experienceConfig.baseScore;
+    
+    // Enhanced quantified achievements with context
+    const quantifiedPatterns = [
+      { pattern: /\d+%/g, weight: 8, context: 'percentage improvements' },
+      { pattern: /\$\d+[kKmMbB]?/g, weight: 8, context: 'monetary impact' },
+      { pattern: /\d+\+?\s*(?:users|customers|clients|projects|teams|systems)/gi, weight: 6, context: 'scale metrics' },
+      { pattern: /reduced\s+(?:time|cost|errors)\s+by\s+\d+%/gi, weight: 10, context: 'efficiency gains' },
+      { pattern: /increased\s+(?:efficiency|productivity|accuracy)\s+by\s+\d+%/gi, weight: 10, context: 'performance gains' },
+      { pattern: /managed\s+\d+\+?\s*(?:people|team|project)/gi, weight: 6, context: 'leadership scope' }
+    ];
+    
+    quantifiedPatterns.forEach(({ pattern, weight, context }) => {
+      const matches = resumeText.match(pattern);
+      if (matches) {
+        score += Math.min(weight * 2, matches.length * weight);
+      }
+    });
+
+    // Impact language bonus
+    const impactWords = ['transformed', 'revolutionized', 'pioneered', 'spearheaded', 'architected', 'designed'];
+    impactWords.forEach(word => {
+      if (resumeText.toLowerCase().includes(word)) score += 3;
+    });
+
+    return { score: Math.min(experienceConfig.maxScore, Math.max(experienceConfig.baseScore, score)) };
+  }
+
+  private static analyzeIndustryFitEnhanced(
+    normalizedText: string, 
+    role: string, 
+    industry: string,
+    experienceLevel: string
+  ) {
+    const experienceConfig = this.EXPERIENCE_SCORING[experienceLevel.toLowerCase()] || this.EXPERIENCE_SCORING['mid'];
+    let score = experienceConfig.baseScore;
+    
+    // Industry-specific keyword matching
+    const industryKeywords = this.getIndustryKeywords(industry, role);
+    const foundIndustryKeywords = industryKeywords.filter(keyword => 
+      normalizedText.includes(keyword.toLowerCase())
+    );
+    
+    const industryMatchRatio = foundIndustryKeywords.length / Math.max(industryKeywords.length, 1);
+    score += Math.round(industryMatchRatio * 25);
+    
+    // Role-specific relevance
+    const roleRelevanceScore = this.calculateRoleRelevance(normalizedText, role, industry);
+    score += roleRelevanceScore;
+    
+    return { score: Math.min(experienceConfig.maxScore, Math.max(experienceConfig.baseScore, score)) };
+  }
+
+  private static analyzeFormattingAndStructureEnhanced(resumeText: string, experienceLevel: string) {
+    const experienceConfig = this.EXPERIENCE_SCORING[experienceLevel.toLowerCase()] || this.EXPERIENCE_SCORING['mid'];
+    let score = experienceConfig.baseScore;
+    
+    // Enhanced formatting checks
+    if (resumeText.length > 800 && resumeText.length < 3000) score += 15; // Optimal length
+    if (resumeText.includes('\n\n')) score += 10; // Proper spacing
+    if (resumeText.includes('•') || resumeText.includes('-') || resumeText.includes('*')) score += 10; // Bullet points
+    if (/\d{4}/.test(resumeText)) score += 10; // Dates present
+    if (resumeText.includes('@') && resumeText.includes('.')) score += 10; // Contact info
+    if (resumeText.includes('linkedin') || resumeText.includes('github')) score += 5; // Professional presence
+    
+    // Structure quality
     const sections = ['experience', 'education', 'skills', 'projects', 'achievements'];
     sections.forEach(section => {
-      if (resumeText.toLowerCase().includes(section)) score += 10;
+      if (resumeText.toLowerCase().includes(section)) score += 5;
     });
-
-    // Check for bullet points
-    if (resumeText.includes('•') || resumeText.includes('-')) score += 10;
     
-    // Check for dates
-    if (/\d{4}/.test(resumeText)) score += 10;
-
-    return { score: Math.min(100, score) };
+    return { score: Math.min(experienceConfig.maxScore, Math.max(experienceConfig.baseScore, score)) };
   }
 
-  private static analyzeAchievements(resumeText: string) {
-    let score = 20; // Base score
+  private static analyzeTechnicalParsingReadinessEnhanced(resumeText: string, experienceLevel: string) {
+    const experienceConfig = this.EXPERIENCE_SCORING[experienceLevel.toLowerCase()] || this.EXPERIENCE_SCORING['mid'];
+    let score = experienceConfig.baseScore;
     
-    // Look for quantified achievements
-    const quantifiedPatterns = [
-      /\d+%/g,
-      /\$\d+/g,
-      /\d+\+?\s*(?:users|customers|clients|projects)/gi
-    ];
+    // ATS-friendly elements
+    if (!/[^\x00-\x7F]/.test(resumeText)) score += 15; // No special characters
+    if (resumeText.length < 10000) score += 15; // Reasonable length
+    if (resumeText.includes(' ') && resumeText.includes('\n')) score += 15; // Proper spacing
+    if (!/http[s]?:\/\/[^\s]+/.test(resumeText)) score += 15; // No URLs
+    if (!/javascript:|vbscript:|onload=/gi.test(resumeText)) score += 10; // No scripts
+    if (resumeText.includes('experience') && resumeText.includes('skills')) score += 10; // Key sections
     
-    quantifiedPatterns.forEach(pattern => {
-      const matches = resumeText.match(pattern);
-      if (matches) score += Math.min(20, matches.length * 5);
-    });
-
-    return { score: Math.min(100, score) };
+    return { score: Math.min(experienceConfig.maxScore, Math.max(experienceConfig.baseScore, score)) };
   }
 
-  private static analyzeIndustryFit(normalizedText: string, role: string, industry: string) {
-    let score = 30; // Base score
-    
-    // Role-specific keywords boost score
-    if (industry === 'Tech') {
-      const techKeywords = ['software', 'technology', 'digital', 'system', 'application', 'platform'];
-      techKeywords.forEach(keyword => {
-        if (normalizedText.includes(keyword)) score += 10;
-      });
-    }
-
-    return { score: Math.min(100, score) };
-  }
-
-  private static analyzeFormattingAndStructure(resumeText: string) {
-    let score = 20; // Base score
-    
-    // Check for proper formatting
-    if (resumeText.length > 500) score += 20; // Sufficient content
-    if (resumeText.includes('\n\n')) score += 15; // Proper spacing
-    if (resumeText.includes('•') || resumeText.includes('-')) score += 15; // Bullet points
-    if (/\d{4}/.test(resumeText)) score += 15; // Dates present
-    if (resumeText.includes('@') && resumeText.includes('.')) score += 15; // Contact info
-
-    return { score: Math.min(100, score) };
-  }
-
-  private static analyzeTechnicalParsingReadiness(resumeText: string) {
-    let score = 20; // Base score
-    
-    // Check for ATS-friendly elements
-    if (!/[^\x00-\x7F]/.test(resumeText)) score += 20; // No special characters
-    if (resumeText.length < 10000) score += 20; // Reasonable length
-    if (resumeText.includes(' ') && resumeText.includes('\n')) score += 20; // Proper spacing
-    if (!/http[s]?:\/\/[^\s]+/.test(resumeText)) score += 20; // No URLs (can cause parsing issues)
-
-    return { score: Math.min(100, score) };
-  }
-
-  private static calculateOverallScore(scores: {
+  private static calculateOverallScoreEnhanced(scores: {
     keywordScore: number;
     contentScore: number;
     structureScore: number;
@@ -253,24 +343,76 @@ export class SmartATSScoring {
     formattingScore: number;
     technicalParsingScore: number;
     experienceLevel: string;
+    industry: string;
   }) {
-    // 5-factor scoring system with adjusted weights
+    const industryConfig = this.INDUSTRY_SCORING[scores.industry.toLowerCase()] || this.INDUSTRY_SCORING['tech'];
+    
+    // Enhanced weighted scoring system
     const weights = {
-      keywordScore: 0.25,        // 25% - Keyword Optimization
-      contentScore: 0.25,        // 25% - Content Quality & Relevance
-      formattingScore: 0.20,     // 20% - Formatting & Structure
-      technicalParsingScore: 0.15, // 15% - Technical Parsing Readiness
-      industryFitScore: 0.15     // 15% - Overall Strength & Relevance
+      keywordScore: industryConfig.keywordWeight,        // Industry-adjusted keyword weight
+      contentWeight: industryConfig.contentWeight,       // Industry-adjusted content weight
+      formattingScore: 0.20,                            // 20% - Formatting & Structure
+      technicalParsingScore: 0.15,                      // 15% - Technical Parsing Readiness
+      industryFitScore: 0.10                            // 10% - Industry Alignment
     };
 
     const overallScore = 
       scores.keywordScore * weights.keywordScore +
-      scores.contentScore * weights.contentScore +
+      scores.contentScore * weights.contentWeight +
       scores.formattingScore * weights.formattingScore +
       scores.technicalParsingScore * weights.technicalParsingScore +
       scores.industryFitScore * weights.industryFitScore;
 
     return Math.max(0, Math.min(100, overallScore));
+  }
+
+  // Helper methods for enhanced analysis
+  private static getRoleSpecificSkills(role: string): string[] {
+    const roleSkillMap: Record<string, string[]> = {
+      'data scientist': ['python', 'r', 'machine learning', 'statistics', 'sql', 'pandas', 'numpy', 'scikit-learn'],
+      'software engineer': ['java', 'python', 'javascript', 'git', 'agile', 'testing', 'code review', 'architecture'],
+      'devops engineer': ['docker', 'kubernetes', 'aws', 'ci/cd', 'terraform', 'monitoring', 'automation'],
+      'product manager': ['agile', 'scrum', 'user research', 'data analysis', 'stakeholder management', 'roadmapping'],
+      'cybersecurity analyst': ['security', 'threat detection', 'incident response', 'vulnerability assessment', 'compliance']
+    };
+    
+    return roleSkillMap[role.toLowerCase()] || ['leadership', 'communication', 'problem solving', 'teamwork'];
+  }
+
+  private static getIndustryKeywords(industry: string, role: string): string[] {
+    const industryKeywordMap: Record<string, string[]> = {
+      'tech': ['software', 'technology', 'digital', 'innovation', 'automation', 'scalability', 'performance'],
+      'finance': ['financial', 'risk', 'compliance', 'regulations', 'audit', 'budget', 'revenue', 'profit'],
+      'healthcare': ['medical', 'patient', 'clinical', 'healthcare', 'treatment', 'diagnosis', 'compliance'],
+      'government': ['government', 'federal', 'compliance', 'regulations', 'policy', 'public', 'security clearance']
+    };
+    
+    return industryKeywordMap[industry.toLowerCase()] || industryKeywordMap['tech'];
+  }
+
+  private static calculateRoleRelevance(normalizedText: string, role: string, industry: string): number {
+    let relevanceScore = 0;
+    
+    // Role-specific relevance patterns
+    if (role.toLowerCase().includes('data')) {
+      if (normalizedText.includes('data') || normalizedText.includes('analysis') || normalizedText.includes('analytics')) {
+        relevanceScore += 15;
+      }
+    }
+    
+    if (role.toLowerCase().includes('software') || role.toLowerCase().includes('engineer')) {
+      if (normalizedText.includes('software') || normalizedText.includes('development') || normalizedText.includes('programming')) {
+        relevanceScore += 15;
+      }
+    }
+    
+    if (role.toLowerCase().includes('security')) {
+      if (normalizedText.includes('security') || normalizedText.includes('cyber') || normalizedText.includes('threat')) {
+        relevanceScore += 15;
+      }
+    }
+    
+    return relevanceScore;
   }
 
   private static generateRecommendations(
