@@ -33,11 +33,12 @@ export class SmartATSScoring {
     contentWeight: number;
     baseScore: number;
     keywordBonus: number;
+    overqualificationBonus: number; // Added for overqualification bonus
   }> = {
-    'tech': { keywordWeight: 0.30, contentWeight: 0.25, baseScore: 45, keywordBonus: 25 },
-    'finance': { keywordWeight: 0.25, contentWeight: 0.30, baseScore: 40, keywordBonus: 20 },
-    'healthcare': { keywordWeight: 0.20, contentWeight: 0.35, baseScore: 35, keywordBonus: 15 },
-    'government': { keywordWeight: 0.15, contentWeight: 0.40, baseScore: 30, keywordBonus: 10 }
+    'tech': { keywordWeight: 0.30, contentWeight: 0.25, baseScore: 45, keywordBonus: 25, overqualificationBonus: 10 },
+    'finance': { keywordWeight: 0.25, contentWeight: 0.30, baseScore: 40, keywordBonus: 20, overqualificationBonus: 10 },
+    'healthcare': { keywordWeight: 0.20, contentWeight: 0.35, baseScore: 35, keywordBonus: 15, overqualificationBonus: 10 },
+    'government': { keywordWeight: 0.15, contentWeight: 0.40, baseScore: 30, keywordBonus: 10, overqualificationBonus: 10 }
   };
 
   // Experience level scoring adjustments
@@ -46,12 +47,13 @@ export class SmartATSScoring {
     maxScore: number;
     keywordBonus: number;
     contentBonus: number;
+    overqualificationBonus: number; // Added for overqualification bonus
   }> = {
-    'student/fresher': { baseScore: 35, maxScore: 75, keywordBonus: 15, contentBonus: 20 },
-    'entry': { baseScore: 40, maxScore: 80, keywordBonus: 20, contentBonus: 25 },
-    'mid': { baseScore: 45, maxScore: 85, keywordBonus: 25, contentBonus: 30 },
-    'senior': { baseScore: 50, maxScore: 90, keywordBonus: 30, contentBonus: 35 },
-    'executive': { baseScore: 55, maxScore: 95, keywordBonus: 35, contentBonus: 40 }
+    'student/fresher': { baseScore: 35, maxScore: 75, keywordBonus: 15, contentBonus: 20, overqualificationBonus: 10 },
+    'entry': { baseScore: 40, maxScore: 80, keywordBonus: 20, contentBonus: 25, overqualificationBonus: 10 },
+    'mid': { baseScore: 45, maxScore: 85, keywordBonus: 25, contentBonus: 30, overqualificationBonus: 10 },
+    'senior': { baseScore: 50, maxScore: 90, keywordBonus: 30, contentBonus: 35, overqualificationBonus: 10 },
+    'executive': { baseScore: 55, maxScore: 95, keywordBonus: 35, contentBonus: 40, overqualificationBonus: 10 }
   };
 
   static async initialize(): Promise<void> {
@@ -97,7 +99,7 @@ export class SmartATSScoring {
 
     // Calculate weighted scores using enhanced system
     const overallScore = this.calculateOverallScoreEnhanced({
-      keywordScore: keywordAnalysis.totalScore,
+      keywordScore: keywordAnalysis,
       contentScore: contentAnalysis.score,
       structureScore: structureAnalysis.score,
       achievementScore: achievementAnalysis.score,
@@ -110,61 +112,59 @@ export class SmartATSScoring {
 
     return {
       overallScore: Math.round(overallScore),
-      keywordScore: Math.round(keywordAnalysis.totalScore),
+      keywordScore: Math.round(keywordAnalysis),
       contentScore: Math.round(contentAnalysis.score),
       industryFitScore: Math.round(industryAnalysis.score),
       dataSource: 'TECH_KEYWORDS'
     };
   }
 
-  private static analyzeKeywordsEnhanced(
-    normalizedText: string, 
-    roleKeywords: string[], 
-    role: string,
-    industry: string,
-    experienceLevel: string
-  ) {
-    const industryConfig = this.INDUSTRY_SCORING[industry.toLowerCase()] || this.INDUSTRY_SCORING['tech'];
-    const experienceConfig = this.EXPERIENCE_SCORING[experienceLevel.toLowerCase()] || this.EXPERIENCE_SCORING['mid'];
+  private static analyzeKeywordsEnhanced(resumeText: string, roleKeywords: string[], role: string, industry: string, experienceLevel: string): number {
+    const normalizedText = resumeText.toLowerCase();
+    const industryConfig = SmartATSScoring.INDUSTRY_SCORING[industry] || SmartATSScoring.INDUSTRY_SCORING['tech'];
+    const experienceConfig = SmartATSScoring.EXPERIENCE_SCORING[experienceLevel] || SmartATSScoring.EXPERIENCE_SCORING['mid'];
     
-    // Enhanced keyword matching with synonyms and variations
-    const foundKeywords: string[] = [];
-    const missingKeywords: string[] = [];
-    let synonymBonus = 0;
+    // Use top 15 keywords for better coverage
+    const topKeywords = roleKeywords.slice(0, 15);
+    let matchedKeywords = 0;
+    let synonymMatches = 0;
     
-    // Check primary keywords
-    roleKeywords.slice(0, 15).forEach(keyword => {
-      const keywordLower = keyword.toLowerCase();
-      if (normalizedText.includes(keywordLower)) {
-        foundKeywords.push(keyword);
+    // Check for exact matches and synonyms
+    for (const keyword of topKeywords) {
+      if (normalizedText.includes(keyword.toLowerCase())) {
+        matchedKeywords++;
       } else {
-        // Check synonyms and variations
-        const synonyms = this.KEYWORD_SYNONYMS[keywordLower] || [];
-        const foundSynonym = synonyms.some(synonym => normalizedText.includes(synonym));
-        if (foundSynonym) {
-          foundKeywords.push(`${keyword} (synonym: ${synonyms.find(s => normalizedText.includes(s))})`);
-          synonymBonus += 2; // Bonus for finding synonyms
-        } else {
-          missingKeywords.push(keyword);
+        // Check synonyms
+        const synonyms = SmartATSScoring.KEYWORD_SYNONYMS[keyword.toLowerCase()] || [];
+        for (const synonym of synonyms) {
+          if (normalizedText.includes(synonym.toLowerCase())) {
+            matchedKeywords++;
+            synonymMatches++;
+            break;
+          }
         }
       }
-    });
-
-    // Calculate enhanced score
-    const matchRatio = foundKeywords.length / Math.max(roleKeywords.slice(0, 15).length, 1);
-    const baseScore = experienceConfig.baseScore;
-    const keywordBonus = Math.round(matchRatio * experienceConfig.keywordBonus);
-    const totalScore = Math.min(100, baseScore + keywordBonus + synonymBonus);
-
-    return {
-      totalScore,
-      breakdown: {
-        coreKeywords: { found: foundKeywords.slice(0, 5), missing: missingKeywords.slice(0, 5), score: Math.round(matchRatio * 100) },
-        secondaryKeywords: { found: foundKeywords.slice(5, 10), missing: missingKeywords.slice(5, 10), score: Math.round(matchRatio * 100) },
-        tertiaryKeywords: { found: foundKeywords.slice(10, 15), missing: missingKeywords.slice(10, 15), score: Math.round(matchRatio * 100) },
-        synonymBonus: { score: synonymBonus }
-      }
-    };
+    }
+    
+    // Calculate keyword score
+    const keywordMatchRate = matchedKeywords / topKeywords.length;
+    const baseKeywordScore = experienceConfig.baseScore;
+    const keywordBonus = Math.round(keywordMatchRate * experienceConfig.keywordBonus);
+    
+    // Calculate overqualification bonus
+    let overqualificationBonus = 0;
+    if (keywordMatchRate > 0.6) { // If they match more than 60% of keywords
+      // Higher bonus for lower experience levels (being overqualified)
+      overqualificationBonus = experienceConfig.overqualificationBonus;
+    }
+    
+    // Synonym bonus
+    const synonymBonus = Math.min(synonymMatches * 2, 10);
+    
+    const totalScore = baseKeywordScore + keywordBonus + overqualificationBonus + synonymBonus;
+    
+    // Cap at max score for the experience level
+    return Math.min(totalScore, experienceConfig.maxScore);
   }
 
   private static analyzeContentEnhanced(
