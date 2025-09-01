@@ -375,11 +375,11 @@ export class SmartATSScoring {
     const finalScore = Math.max(0, scoreWithBonus - contactInfo.penalty);
     
     return {
-      overallScore: finalScore,
+      overallScore: Math.round(finalScore),
       keywordScore: Math.round(keywordAnalysis),
       contentScore: Math.round(contentAnalysis.score),
       industryFitScore: Math.round(industryAnalysis.score),
-      booleanScore: booleanAnalysis.totalBooleanScore,
+      booleanScore: Math.round(booleanAnalysis.totalBooleanScore),
       requiredScore: booleanAnalysis.requiredScore,
       preferredScore: booleanAnalysis.preferredScore,
       exclusionPenalty: booleanAnalysis.exclusionPenalty,
@@ -638,7 +638,7 @@ export class SmartATSScoring {
       scores.industryFitScore * weights.industryFitScore +
       scores.booleanScore * weights.booleanScore;
 
-    return Math.max(0, Math.min(100, overallScore));
+    return Math.max(0, Math.min(100, Math.round(overallScore)));
   }
 
   // Helper methods for enhanced analysis
