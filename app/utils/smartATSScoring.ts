@@ -5,6 +5,8 @@ export interface SmartAnalysisResult {
   keywordScore: number;
   contentScore: number;
   industryFitScore: number;
+  contactPenalty?: number;
+  missingContactInfo?: string[];
   // MVP-Only: Remove detailed breakdown and recommendations
   dataSource: 'TECH_KEYWORDS' | 'ONET_FALLBACK' | 'GENERIC';
 }
@@ -35,10 +37,10 @@ export class SmartATSScoring {
     keywordBonus: number;
     overqualificationBonus: number; // Added for overqualification bonus
   }> = {
-    'tech': { keywordWeight: 0.30, contentWeight: 0.25, baseScore: 45, keywordBonus: 25, overqualificationBonus: 10 },
-    'finance': { keywordWeight: 0.25, contentWeight: 0.30, baseScore: 40, keywordBonus: 20, overqualificationBonus: 10 },
-    'healthcare': { keywordWeight: 0.20, contentWeight: 0.35, baseScore: 35, keywordBonus: 15, overqualificationBonus: 10 },
-    'government': { keywordWeight: 0.15, contentWeight: 0.40, baseScore: 30, keywordBonus: 10, overqualificationBonus: 10 }
+    'tech': { keywordWeight: 0.30, contentWeight: 0.25, baseScore: 30, keywordBonus: 15, overqualificationBonus: 20 },
+    'finance': { keywordWeight: 0.25, contentWeight: 0.30, baseScore: 25, keywordBonus: 12, overqualificationBonus: 18 },
+    'healthcare': { keywordWeight: 0.20, contentWeight: 0.35, baseScore: 20, keywordBonus: 10, overqualificationBonus: 15 },
+    'government': { keywordWeight: 0.15, contentWeight: 0.40, baseScore: 18, keywordBonus: 8, overqualificationBonus: 12 }
   };
 
   // Experience level scoring adjustments
@@ -49,12 +51,89 @@ export class SmartATSScoring {
     contentBonus: number;
     overqualificationBonus: number; // Added for overqualification bonus
   }> = {
-    'student/fresher': { baseScore: 35, maxScore: 75, keywordBonus: 15, contentBonus: 20, overqualificationBonus: 30 },
-    'entry': { baseScore: 40, maxScore: 80, keywordBonus: 20, contentBonus: 25, overqualificationBonus: 25 },
-    'mid': { baseScore: 45, maxScore: 85, keywordBonus: 25, contentBonus: 30, overqualificationBonus: 15 },
-    'senior': { baseScore: 50, maxScore: 90, keywordBonus: 30, contentBonus: 35, overqualificationBonus: 5 },
-    'executive': { baseScore: 55, maxScore: 95, keywordBonus: 35, contentBonus: 40, overqualificationBonus: 0 }
+    'student/fresher': { baseScore: 25, maxScore: 70, keywordBonus: 10, contentBonus: 15, overqualificationBonus: 20 },
+    'entry': { baseScore: 30, maxScore: 75, keywordBonus: 15, contentBonus: 20, overqualificationBonus: 18 },
+    'mid': { baseScore: 35, maxScore: 80, keywordBonus: 20, contentBonus: 25, overqualificationBonus: 15 },
+    'senior': { baseScore: 40, maxScore: 85, keywordBonus: 25, contentBonus: 30, overqualificationBonus: 10 },
+    'executive': { baseScore: 45, maxScore: 90, keywordBonus: 30, contentBonus: 35, overqualificationBonus: 5 }
   };
+
+  // Contact information penalty system
+  private static readonly CONTACT_PENALTIES: Record<string, number> = {
+    'name': 15,        // Missing name: -15 points
+    'phone': 10,       // Missing phone: -10 points
+    'email': 10,       // Missing email: -10 points
+    'location': 8,     // Missing location: -8 points
+    'linkedin': 7      // Missing LinkedIn: -7 points
+  };
+
+  /**
+   * Detects missing contact information and calculates penalties
+   */
+  private static detectMissingContactInfo(resumeText: string): { penalty: number; missingItems: string[] } {
+    const normalizedText = resumeText.toLowerCase();
+    const missingItems: string[] = [];
+    let totalPenalty = 0;
+
+    // Check for name (look for common name patterns)
+    const namePatterns = [
+      /\b[a-z]+\s+[a-z]+\b/i,  // First Last
+      /\b[a-z]+\s+[a-z]+\s+[a-z]+\b/i,  // First Middle Last
+      /\b[a-z]+\s+[a-z]+\s+[a-z]+\s+[a-z]+\b/i  // First Middle Middle Last
+    ];
+    const hasName = namePatterns.some(pattern => pattern.test(resumeText));
+    if (!hasName) {
+      missingItems.push('Name');
+      totalPenalty += SmartATSScoring.CONTACT_PENALTIES.name;
+    }
+
+    // Check for phone number
+    const phonePatterns = [
+      /\b\d{3}[-.]?\d{3}[-.]?\d{4}\b/,  // 123-456-7890
+      /\b\(\d{3}\)\s*\d{3}[-.]?\d{4}\b/,  // (123) 456-7890
+      /\b\+\d{1,3}\s*\d{3}[-.]?\d{3}[-.]?\d{4}\b/  // +1 123-456-7890
+    ];
+    const hasPhone = phonePatterns.some(pattern => pattern.test(resumeText));
+    if (!hasPhone) {
+      missingItems.push('Phone Number');
+      totalPenalty += SmartATSScoring.CONTACT_PENALTIES.phone;
+    }
+
+    // Check for email
+    const emailPattern = /\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Z|a-z]{2,}\b/;
+    const hasEmail = emailPattern.test(resumeText);
+    if (!hasEmail) {
+      missingItems.push('Email');
+      totalPenalty += SmartATSScoring.CONTACT_PENALTIES.email;
+    }
+
+    // Check for location/address
+    const locationPatterns = [
+      /\b\d+\s+[a-z]+\s+(street|st|avenue|ave|road|rd|lane|ln|drive|dr|blvd|boulevard)\b/i,
+      /\b[a-z]+\s*,\s*[a-z]{2}\s*\d{5}\b/i,  // City, ST 12345
+      /\b[a-z]+\s*,\s*[a-z]+\s*,\s*[a-z]{2}\b/i,  // City, State, Country
+      /\b[a-z]+\s*,\s*[a-z]{2}\b/i  // City, State
+    ];
+    const hasLocation = locationPatterns.some(pattern => pattern.test(resumeText));
+    if (!hasLocation) {
+      missingItems.push('Location/Address');
+      totalPenalty += SmartATSScoring.CONTACT_PENALTIES.location;
+    }
+
+    // Check for LinkedIn
+    const linkedinPatterns = [
+      /linkedin\.com\/in\/[a-z0-9-]+/i,
+      /linkedin\.com\/company\/[a-z0-9-]+/i,
+      /\blinkedin\b/i
+    ];
+    const hasLinkedIn = linkedinPatterns.some(pattern => pattern.test(resumeText));
+    if (!hasLinkedIn) {
+      missingItems.push('LinkedIn Profile');
+      totalPenalty += SmartATSScoring.CONTACT_PENALTIES.linkedin;
+    }
+
+    return { penalty: totalPenalty, missingItems };
+  }
 
   static async initialize(): Promise<void> {
     if (this.isInitialized) return;
@@ -110,11 +189,17 @@ export class SmartATSScoring {
       industry
     });
 
+    // Apply contact information penalties
+    const contactInfo = SmartATSScoring.detectMissingContactInfo(resumeText);
+    const finalScore = Math.max(0, Math.round(overallScore) - contactInfo.penalty);
+    
     return {
-      overallScore: Math.round(overallScore),
+      overallScore: finalScore,
       keywordScore: Math.round(keywordAnalysis),
       contentScore: Math.round(contentAnalysis.score),
       industryFitScore: Math.round(industryAnalysis.score),
+      contactPenalty: contactInfo.penalty,
+      missingContactInfo: contactInfo.missingItems,
       dataSource: 'TECH_KEYWORDS'
     };
   }
@@ -495,11 +580,17 @@ export class SmartATSScoring {
       industryFitScore * 0.15
     );
 
+    // Apply contact information penalties
+    const contactInfo = SmartATSScoring.detectMissingContactInfo(resumeText);
+    const finalScore = Math.max(0, overallScore - contactInfo.penalty);
+    
     return {
-      overallScore,
+      overallScore: finalScore,
       keywordScore,
       contentScore,
       industryFitScore,
+      contactPenalty: contactInfo.penalty,
+      missingContactInfo: contactInfo.missingItems,
       // MVP-Only: Remove detailed breakdown and recommendations
       dataSource: 'GENERIC'
     };
