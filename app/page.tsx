@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from 'react';
+import React, { useState, useRef, DragEvent } from 'react';
 import { SmartATSScoring } from './utils/smartATSScoring';
 import { analyzeResumeWithONet, getIndustryKeywords, type ONetKeywordAnalysis } from './utils/onetService';
 import { TechKeywordParser } from './utils/techKeywordParser';
@@ -8,7 +8,6 @@ import mammoth from 'mammoth';
 
 // Simple arrays for industries and roles
 const INDUSTRIES = ['Tech', 'Finance', 'Healthcare', 'Education', 'Manufacturing', 'Retail', 'Consulting', 'Government', 'Non-profit', 'Other'];
-const EXPERIENCE_LEVELS = ['Student/Fresher', 'Entry', 'Mid', 'Senior', 'Executive'];
 
 // Core roles for each industry with "Other" option for O*NET integration
 const ROLES_BY_INDUSTRY: Record<string, string[]> = {
@@ -527,12 +526,14 @@ export default function Home() {
             <select
               value={experienceLevel}
               onChange={(e) => setExperienceLevel(e.target.value)}
-              className="w-full p-3 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+              className="w-full px-4 py-3 border border-slate-300 rounded-xl focus:ring-2 focus:ring-purple-500 focus:border-transparent bg-white/80 backdrop-blur-sm"
             >
-              <option value="">Select Level</option>
-              {EXPERIENCE_LEVELS.map((level) => (
-                <option key={level} value={level}>{level}</option>
-              ))}
+              <option value="">Select Experience Level</option>
+              <option value="executive">Entry Level</option>
+              <option value="senior">Mid Level</option>
+              <option value="mid">Senior Level</option>
+              <option value="entry">Executive Level</option>
+              <option value="student/fresher">Student/Fresher</option>
             </select>
           </div>
         </div>
@@ -804,14 +805,17 @@ export default function Home() {
                 </div>
                 <div>
                   <label className="block text-sm font-semibold text-slate-700 mb-3">Experience</label>
-                  <select 
-                    value={experienceLevel} 
+                  <select
+                    value={experienceLevel}
                     onChange={(e) => setExperienceLevel(e.target.value)}
-                    className="w-full p-4 border border-slate-200 rounded-xl focus:ring-2 focus:ring-purple-500 focus:border-purple-300 bg-white/80 backdrop-blur-sm transition-all duration-200"
+                    className="w-full px-4 py-3 border border-slate-300 rounded-xl focus:ring-2 focus:ring-purple-500 focus:border-transparent bg-white/80 backdrop-blur-sm"
                   >
-                    {EXPERIENCE_LEVELS.map((level) => (
-                      <option key={level} value={level}>{level}</option>
-                    ))}
+                    <option value="">Select Experience Level</option>
+                    <option value="executive">Entry Level</option>
+                    <option value="senior">Mid Level</option>
+                    <option value="mid">Senior Level</option>
+                    <option value="entry">Executive Level</option>
+                    <option value="student/fresher">Student/Fresher</option>
                   </select>
                 </div>
               </div>
@@ -1166,14 +1170,17 @@ export default function Home() {
                     
                     <div>
                       <label className="block text-sm font-semibold text-slate-700 mb-3">Experience Level</label>
-                      <select 
-                        value={experienceLevel} 
+                      <select
+                        value={experienceLevel}
                         onChange={(e) => setExperienceLevel(e.target.value)}
-                        className="w-full p-4 border border-slate-200 rounded-xl focus:ring-2 focus:ring-pink-500 focus:border-pink-300 bg-white/80 backdrop-blur-sm transition-all duration-200"
+                        className="w-full px-4 py-3 border border-slate-300 rounded-xl focus:ring-2 focus:ring-purple-500 focus:border-transparent bg-white/80 backdrop-blur-sm"
                       >
-                        {EXPERIENCE_LEVELS.map((level) => (
-                          <option key={level} value={level}>{level}</option>
-                        ))}
+                        <option value="">Select Experience Level</option>
+                        <option value="executive">Entry Level</option>
+                        <option value="senior">Mid Level</option>
+                        <option value="mid">Senior Level</option>
+                        <option value="entry">Executive Level</option>
+                        <option value="student/fresher">Student/Fresher</option>
                       </select>
                     </div>
                     
