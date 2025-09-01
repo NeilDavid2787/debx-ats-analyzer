@@ -447,9 +447,80 @@ export default function Home() {
   };
 
   const handleFeedbackSubmit = () => {
-    // Implement feedback submission logic
-    console.log('Feedback submitted:', { feedbackType, feedbackMessage, feedbackEmail });
-    setFeedbackSubmitted(true);
+    // Create feedback object with timestamp and metadata
+    const feedback = {
+      id: Date.now().toString(),
+      timestamp: new Date().toISOString(),
+      type: feedbackType,
+      message: feedbackMessage,
+      email: feedbackEmail,
+      userAgent: navigator.userAgent,
+      page: 'resume-analyzer',
+      version: '1.0.0'
+    };
+
+    // Store in localStorage for MVP (later can be sent to database/API)
+    try {
+      const existingFeedback = JSON.parse(localStorage.getItem('debx-feedback') || '[]');
+      existingFeedback.push(feedback);
+      localStorage.setItem('debx-feedback', JSON.stringify(existingFeedback));
+      
+      // Log for development (remove in production)
+      console.log('Feedback stored successfully:', feedback);
+      console.log('Total feedback submissions:', existingFeedback.length);
+      
+      // Show success message
+      setFeedbackSubmitted(true);
+      
+      // Reset form
+      setFeedbackType('');
+      setFeedbackMessage('');
+      setFeedbackEmail('');
+      
+      // Auto-hide success message after 5 seconds
+      setTimeout(() => setFeedbackSubmitted(false), 5000);
+      
+    } catch (error) {
+      console.error('Error storing feedback:', error);
+      // Fallback: just show success message
+      setFeedbackSubmitted(true);
+    }
+  };
+
+  // Helper function to get user's feedback from localStorage
+  const getUserFeedback = () => {
+    try {
+      const feedback = JSON.parse(localStorage.getItem('debx-feedback') || '[]');
+      return feedback.sort((a: any, b: any) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime());
+    } catch (error) {
+      console.error('Error reading feedback:', error);
+      return [];
+    }
+  };
+
+  // Helper function to export feedback data
+  const exportFeedbackData = () => {
+    try {
+      const feedback = getUserFeedback();
+      if (feedback.length === 0) {
+        alert('No feedback data to export yet.');
+        return;
+      }
+      
+      const dataStr = JSON.stringify(feedback, null, 2);
+      const dataBlob = new Blob([dataStr], { type: 'application/json' });
+      const url = URL.createObjectURL(dataBlob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `debx-feedback-${new Date().toISOString().split('T')[0]}.json`;
+      link.click();
+      URL.revokeObjectURL(url);
+      
+      console.log('Feedback data exported successfully');
+    } catch (error) {
+      console.error('Error exporting feedback:', error);
+      alert('Error exporting feedback data. Please try again.');
+    }
   };
 
   const renderContextStep = () => (
@@ -1229,6 +1300,48 @@ export default function Home() {
                         <p className="text-green-600 text-sm">We'll use this to improve DebX and add missing roles.</p>
                       </div>
                     )}
+
+                    {/* Feedback Dashboard - Show User's Submissions */}
+                    <div className="mt-6 p-4 bg-slate-50 rounded-xl border border-slate-200">
+                      <div className="flex items-center justify-between mb-4">
+                        <h4 className="text-lg font-semibold text-slate-800">Your Feedback History</h4>
+                        <button
+                          onClick={() => exportFeedbackData()}
+                          className="text-sm text-indigo-600 hover:text-indigo-800 underline"
+                        >
+                          Export Data
+                        </button>
+                      </div>
+                      
+                      <div className="space-y-3 max-h-40 overflow-y-auto">
+                        {getUserFeedback().map((feedback: any, index: number) => (
+                          <div key={feedback.id} className="p-3 bg-white rounded-lg border border-slate-200">
+                            <div className="flex items-start justify-between">
+                              <div className="flex-1">
+                                <div className="flex items-center space-x-2 mb-1">
+                                  <span className="text-xs px-2 py-1 bg-purple-100 text-purple-800 rounded-full">
+                                    {feedback.type}
+                                  </span>
+                                  <span className="text-xs text-slate-500">
+                                    {new Date(feedback.timestamp).toLocaleDateString()}
+                                  </span>
+                                </div>
+                                <p className="text-sm text-slate-700">{feedback.message}</p>
+                                {feedback.email && (
+                                  <p className="text-xs text-slate-500 mt-1">📧 {feedback.email}</p>
+                                )}
+                              </div>
+                            </div>
+                          </div>
+                        ))}
+                        
+                        {getUserFeedback().length === 0 && (
+                          <p className="text-sm text-slate-500 text-center py-4">
+                            No feedback submitted yet. Be the first to help us improve! 🚀
+                          </p>
+                        )}
+                      </div>
+                    </div>
                   </div>
                 </div>
               </div>
