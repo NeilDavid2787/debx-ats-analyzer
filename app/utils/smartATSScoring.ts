@@ -5,6 +5,12 @@ export interface SmartAnalysisResult {
   keywordScore: number;
   contentScore: number;
   industryFitScore: number;
+  booleanScore?: number;
+  requiredScore?: number;
+  preferredScore?: number;
+  exclusionPenalty?: number;
+  proximityScore?: number;
+  sectionScore?: number;
   contactPenalty?: number;
   missingContactInfo?: string[];
   // MVP-Only: Remove detailed breakdown and recommendations
@@ -65,6 +71,51 @@ export class SmartATSScoring {
     'email': 10,       // Missing email: -10 points
     'location': 8,     // Missing location: -8 points
     'linkedin': 7      // Missing LinkedIn: -7 points
+  };
+
+  // ATS Boolean Logic for Industry-Standard Scoring
+  private static readonly ATS_BOOLEAN_PATTERNS: Record<string, {
+    required: string[];      // AND combinations (must have ALL)
+    preferred: string[];     // OR combinations (nice to have)
+    excluded: string[];      // NOT terms (disqualifying)
+    proximity: number;       // Words between related terms
+    sections: string[];      // Required sections for context
+  }> = {
+    'data scientist': {
+      required: ['python', 'machine learning', 'sql'],
+      preferred: ['r', 'aws', 'azure', 'docker', 'kubernetes'],
+      excluded: ['internship', 'student', 'entry level'],
+      proximity: 50,
+      sections: ['skills', 'experience', 'education']
+    },
+    'software engineer': {
+      required: ['programming', 'software development', 'git'],
+      preferred: ['java', 'python', 'javascript', 'aws', 'docker'],
+      excluded: ['internship', 'student', 'entry level'],
+      proximity: 40,
+      sections: ['skills', 'experience', 'projects']
+    },
+    'devops engineer': {
+      required: ['ci/cd', 'automation', 'infrastructure'],
+      preferred: ['docker', 'kubernetes', 'aws', 'azure', 'terraform'],
+      excluded: ['internship', 'student', 'entry level'],
+      proximity: 45,
+      sections: ['skills', 'experience', 'tools']
+    },
+    'cybersecurity analyst': {
+      required: ['security', 'threat detection', 'incident response'],
+      preferred: ['siem', 'edr', 'vulnerability assessment', 'compliance'],
+      excluded: ['internship', 'student', 'entry level'],
+      proximity: 60,
+      sections: ['skills', 'experience', 'certifications']
+    },
+    'product manager': {
+      required: ['product management', 'agile', 'stakeholder management'],
+      preferred: ['scrum', 'user research', 'data analysis', 'roadmapping'],
+      excluded: ['internship', 'student', 'entry level'],
+      proximity: 70,
+      sections: ['experience', 'skills', 'achievements']
+    }
   };
 
   /**
@@ -135,6 +186,128 @@ export class SmartATSScoring {
     return { penalty: totalPenalty, missingItems };
   }
 
+  /**
+   * ATS Boolean Analysis - Industry-Standard Logic
+   */
+  private static analyzeATSBoolean(resumeText: string, role: string): {
+    requiredScore: number;
+    preferredScore: number;
+    exclusionPenalty: number;
+    proximityScore: number;
+    sectionScore: number;
+    totalBooleanScore: number;
+  } {
+    const normalizedText = resumeText.toLowerCase();
+    const rolePatterns = SmartATSScoring.ATS_BOOLEAN_PATTERNS[role.toLowerCase()] || 
+                        SmartATSScoring.ATS_BOOLEAN_PATTERNS['software engineer']; // Default fallback
+    
+    // 1. Required AND combinations (must have ALL)
+    const requiredMatches = rolePatterns.required.filter(term => 
+      normalizedText.includes(term.toLowerCase())
+    );
+    const requiredScore = (requiredMatches.length / rolePatterns.required.length) * 100;
+    
+    // 2. Preferred OR combinations (nice to have)
+    const preferredMatches = rolePatterns.preferred.filter(term => 
+      normalizedText.includes(term.toLowerCase())
+    );
+    const preferredScore = Math.min(100, (preferredMatches.length / Math.max(1, rolePatterns.preferred.length)) * 100);
+    
+    // 3. Exclusion terms (disqualifying)
+    const exclusionMatches = rolePatterns.excluded.filter(term => 
+      normalizedText.includes(term.toLowerCase())
+    );
+    const exclusionPenalty = exclusionMatches.length * 20; // -20 points per exclusion
+    
+    // 4. Proximity analysis (related terms near each other)
+    const proximityScore = SmartATSScoring.analyzeProximity(normalizedText, rolePatterns.required, rolePatterns.proximity);
+    
+    // 5. Section context validation
+    const sectionScore = SmartATSScoring.analyzeSectionContext(normalizedText, rolePatterns.sections);
+    
+    // Calculate total Boolean score
+    const totalBooleanScore = Math.max(0, 
+      (requiredScore * 0.4) +           // Required: 40% weight
+      (preferredScore * 0.25) +         // Preferred: 25% weight
+      (proximityScore * 0.2) +          // Proximity: 20% weight
+      (sectionScore * 0.15) -           // Sections: 15% weight
+      exclusionPenalty                   // Exclusion penalty
+    );
+    
+    return {
+      requiredScore: Math.round(requiredScore),
+      preferredScore: Math.round(preferredScore),
+      exclusionPenalty,
+      proximityScore: Math.round(proximityScore),
+      sectionScore: Math.round(sectionScore),
+      totalBooleanScore: Math.round(totalBooleanScore)
+    };
+  }
+
+  /**
+   * Analyzes proximity between related terms
+   */
+  private static analyzeProximity(text: string, terms: string[], maxDistance: number): number {
+    if (terms.length < 2) return 100;
+    
+    let totalProximityScore = 0;
+    let validCombinations = 0;
+    
+    // Check each pair of terms for proximity
+    for (let i = 0; i < terms.length - 1; i++) {
+      for (let j = i + 1; j < terms.length; j++) {
+        const term1 = terms[i];
+        const term2 = terms[j];
+        
+        const index1 = text.indexOf(term1);
+        const index2 = text.indexOf(term2);
+        
+        if (index1 !== -1 && index2 !== -1) {
+          const distance = Math.abs(index2 - index1);
+          const words = text.substring(Math.min(index1, index2), Math.max(index1, index2))
+            .split(/\s+/).length;
+          
+          if (words <= maxDistance) {
+            totalProximityScore += 100;
+          } else if (words <= maxDistance * 2) {
+            totalProximityScore += 50;
+          } else {
+            totalProximityScore += 25;
+          }
+          validCombinations++;
+        }
+      }
+    }
+    
+    return validCombinations > 0 ? totalProximityScore / validCombinations : 0;
+  }
+
+  /**
+   * Analyzes section context for keywords
+   */
+  private static analyzeSectionContext(text: string, requiredSections: string[]): number {
+    let sectionScore = 0;
+    const sectionPatterns = {
+      'skills': /(?:skills|technical skills|competencies|expertise)/i,
+      'experience': /(?:experience|work history|employment|professional background)/i,
+      'education': /(?:education|academic|degree|university|college)/i,
+      'projects': /(?:projects|portfolio|achievements|deliverables)/i,
+      'tools': /(?:tools|technologies|platforms|software)/i,
+      'certifications': /(?:certifications|certificates|credentials|accreditations)/i
+    };
+    
+    for (const section of requiredSections) {
+      if (sectionPatterns[section as keyof typeof sectionPatterns]) {
+        const pattern = sectionPatterns[section as keyof typeof sectionPatterns];
+        if (pattern.test(text)) {
+          sectionScore += 100 / requiredSections.length;
+        }
+      }
+    }
+    
+    return Math.min(100, sectionScore);
+  }
+
   static async initialize(): Promise<void> {
     if (this.isInitialized) return;
     
@@ -176,7 +349,10 @@ export class SmartATSScoring {
     const formattingAnalysis = this.analyzeFormattingAndStructureEnhanced(resumeText, experienceLevel);
     const technicalParsingAnalysis = this.analyzeTechnicalParsingReadinessEnhanced(resumeText, experienceLevel);
 
-    // Calculate weighted scores using enhanced system
+    // ATS Boolean Analysis - Industry-Standard Logic
+    const booleanAnalysis = this.analyzeATSBoolean(resumeText, role);
+
+    // Calculate weighted scores using enhanced system with Boolean integration
     const overallScore = this.calculateOverallScoreEnhanced({
       keywordScore: keywordAnalysis,
       contentScore: contentAnalysis.score,
@@ -185,6 +361,7 @@ export class SmartATSScoring {
       industryFitScore: industryAnalysis.score,
       formattingScore: formattingAnalysis.score,
       technicalParsingScore: technicalParsingAnalysis.score,
+      booleanScore: booleanAnalysis.totalBooleanScore, // New Boolean score
       experienceLevel,
       industry
     });
@@ -202,6 +379,12 @@ export class SmartATSScoring {
       keywordScore: Math.round(keywordAnalysis),
       contentScore: Math.round(contentAnalysis.score),
       industryFitScore: Math.round(industryAnalysis.score),
+      booleanScore: booleanAnalysis.totalBooleanScore,
+      requiredScore: booleanAnalysis.requiredScore,
+      preferredScore: booleanAnalysis.preferredScore,
+      exclusionPenalty: booleanAnalysis.exclusionPenalty,
+      proximityScore: booleanAnalysis.proximityScore,
+      sectionScore: booleanAnalysis.sectionScore,
       contactPenalty: contactInfo.penalty,
       missingContactInfo: contactInfo.missingItems,
       dataSource: 'TECH_KEYWORDS'
@@ -431,18 +614,20 @@ export class SmartATSScoring {
     industryFitScore: number;
     formattingScore: number;
     technicalParsingScore: number;
+    booleanScore: number;
     experienceLevel: string;
     industry: string;
   }) {
     const industryConfig = this.INDUSTRY_SCORING[scores.industry.toLowerCase()] || this.INDUSTRY_SCORING['tech'];
     
-    // Enhanced weighted scoring system
+    // Enhanced weighted scoring system with ATS Boolean integration
     const weights = {
       keywordScore: industryConfig.keywordWeight,        // Industry-adjusted keyword weight
       contentWeight: industryConfig.contentWeight,       // Industry-adjusted content weight
-      formattingScore: 0.20,                            // 20% - Formatting & Structure
-      technicalParsingScore: 0.15,                      // 15% - Technical Parsing Readiness
-      industryFitScore: 0.10                            // 10% - Industry Alignment
+      formattingScore: 0.15,                            // 15% - Formatting & Structure
+      technicalParsingScore: 0.10,                      // 10% - Technical Parsing Readiness
+      industryFitScore: 0.10,                           // 10% - Industry Alignment
+      booleanScore: 0.25                                // 25% - ATS Boolean Logic (NEW!)
     };
 
     const overallScore = 
@@ -450,7 +635,8 @@ export class SmartATSScoring {
       scores.contentScore * weights.contentWeight +
       scores.formattingScore * weights.formattingScore +
       scores.technicalParsingScore * weights.technicalParsingScore +
-      scores.industryFitScore * weights.industryFitScore;
+      scores.industryFitScore * weights.industryFitScore +
+      scores.booleanScore * weights.booleanScore;
 
     return Math.max(0, Math.min(100, overallScore));
   }
