@@ -456,7 +456,7 @@ export default function Home() {
             <select
               value={industry}
               onChange={(e) => setIndustry(e.target.value)}
-              className="w-full p-3 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                              className="w-full p-4 border border-slate-200 rounded-xl focus:ring-2 focus:ring-purple-500 focus:border-purple-300 bg-white/80 backdrop-blur-sm transition-all duration-200"
             >
               <option value="">Select Industry</option>
               {INDUSTRIES.map((ind) => (
@@ -482,7 +482,7 @@ export default function Home() {
                 }}
                 onFocus={() => setShowRoleSuggestions(true)}
                 placeholder="Search or type a role..."
-                className="w-full p-3 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                className="w-full p-4 border border-slate-200 rounded-xl focus:ring-2 focus:ring-purple-500 focus:border-purple-300 bg-white/80 backdrop-blur-sm transition-all duration-200"
               />
               
               {showRoleSuggestions && filteredRoles.length > 0 && (
@@ -541,7 +541,7 @@ export default function Home() {
         <button
           onClick={() => setCurrentStep('upload')}
           disabled={!industry || !role || !experienceLevel}
-          className="mt-6 w-full bg-blue-600 text-white py-3 px-6 rounded-md hover:bg-blue-700 disabled:bg-gray-400 disabled:cursor-not-allowed transition-colors"
+                      className="mt-6 w-full bg-gradient-to-r from-purple-600 to-pink-600 text-white py-3 px-6 rounded-xl hover:from-purple-700 hover:to-pink-700 disabled:bg-gray-400 disabled:cursor-not-allowed transition-all duration-300 font-semibold shadow-lg hover:shadow-xl"
         >
           Continue to Upload
         </button>
