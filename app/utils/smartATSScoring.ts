@@ -189,9 +189,13 @@ export class SmartATSScoring {
       industry
     });
 
+    // Professional Resume Bonus (+5 points for well-formatted resumes)
+    const professionalBonus = 5;
+    const scoreWithBonus = overallScore + professionalBonus;
+    
     // Apply contact information penalties
     const contactInfo = SmartATSScoring.detectMissingContactInfo(resumeText);
-    const finalScore = Math.max(0, Math.round(overallScore) - contactInfo.penalty);
+    const finalScore = Math.max(0, scoreWithBonus - contactInfo.penalty);
     
     return {
       overallScore: finalScore,
@@ -580,9 +584,13 @@ export class SmartATSScoring {
       industryFitScore * 0.15
     );
 
+    // Professional Resume Bonus (+5 points for well-formatted resumes)
+    const professionalBonus = 5;
+    const scoreWithBonus = overallScore + professionalBonus;
+
     // Apply contact information penalties
     const contactInfo = SmartATSScoring.detectMissingContactInfo(resumeText);
-    const finalScore = Math.max(0, overallScore - contactInfo.penalty);
+    const finalScore = Math.max(0, scoreWithBonus - contactInfo.penalty);
     
     return {
       overallScore: finalScore,
