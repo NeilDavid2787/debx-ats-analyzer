@@ -44,8 +44,94 @@ export class TechKeywordParser {
   }
 
   private async loadCSVKeywords(): Promise<TechKeyword[]> {
-    // For now, we'll use the comprehensive mock data structure
-    // In production, this would load from the actual CSV files
+    try {
+      // Load keywords from the actual CSV files
+      const csvFiles = [
+        'tech_keywords_phase1_day1.csv',
+        'tech_keywords_phase1_day2 (1).csv', 
+        'tech_keywords_additional_4000.csv'
+      ];
+      
+      let allKeywords: TechKeyword[] = [];
+      
+      for (const fileName of csvFiles) {
+        try {
+          const filePath = `ATS keyword file /Tech 6000 ATS keywords /${fileName}`;
+          const response = await fetch(filePath);
+          if (!response.ok) {
+            console.warn(`Could not load ${fileName}, skipping...`);
+            continue;
+          }
+          
+          const csvText = await response.text();
+          const keywords = this.parseCSV(csvText);
+          allKeywords = allKeywords.concat(keywords);
+          console.log(`Loaded ${keywords.length} keywords from ${fileName}`);
+        } catch (error) {
+          console.warn(`Error loading ${fileName}:`, error);
+        }
+      }
+      
+      if (allKeywords.length === 0) {
+        console.warn('No CSV files loaded, falling back to mock data');
+        return this.getMockKeywords();
+      }
+      
+      return allKeywords;
+    } catch (error) {
+      console.error('Error loading CSV keywords, falling back to mock data:', error);
+      return this.getMockKeywords();
+    }
+  }
+
+  private parseCSV(csvText: string): TechKeyword[] {
+    const lines = csvText.split('\n');
+    const keywords: TechKeyword[] = [];
+    
+    // Skip header line
+    for (let i = 1; i < lines.length; i++) {
+      const line = lines[i].trim();
+      if (!line) continue;
+      
+      // Handle CSV with potential commas in fields
+      const parts = this.parseCSVLine(line);
+      if (parts.length >= 4) {
+        keywords.push({
+          industry: parts[0]?.trim() || 'Tech',
+          role: parts[1]?.trim() || 'General',
+          keyword: parts[2]?.trim() || '',
+          type: parts[3]?.trim() || 'Skill'
+        });
+      }
+    }
+    
+    return keywords.filter(k => k.keyword && k.role);
+  }
+
+  private parseCSVLine(line: string): string[] {
+    const parts: string[] = [];
+    let current = '';
+    let inQuotes = false;
+    
+    for (let i = 0; i < line.length; i++) {
+      const char = line[i];
+      
+      if (char === '"') {
+        inQuotes = !inQuotes;
+      } else if (char === ',' && !inQuotes) {
+        parts.push(current);
+        current = '';
+      } else {
+        current += char;
+      }
+    }
+    
+    parts.push(current);
+    return parts;
+  }
+
+  private getMockKeywords(): TechKeyword[] {
+    // Fallback mock data if CSV loading fails
     return [
       // AI/ML Engineer Keywords
       { industry: 'Tech', role: 'AI/ML Engineer', keyword: 'Machine Learning', type: 'Skill' },
@@ -98,14 +184,16 @@ export class TechKeywordParser {
       { industry: 'Tech', role: 'DevOps Engineer', keyword: 'Continuous Delivery', type: 'Process' },
       { industry: 'Tech', role: 'DevOps Engineer', keyword: 'Automation', type: 'Skill' },
       { industry: 'Tech', role: 'DevOps Engineer', keyword: 'Infrastructure as Code', type: 'Skill' },
-      { industry: 'Tech', role: 'DevOps Engineer', keyword: 'Configuration Management', type: 'Skill' },
+      { industry: 'Tech', role: 'DevOps Engineer', keyword: 'Terraform', type: 'Tool' },
+      { industry: 'Tech', role: 'DevOps Engineer', keyword: 'Ansible', type: 'Tool' },
       { industry: 'Tech', role: 'DevOps Engineer', keyword: 'Jenkins', type: 'Tool' },
-      { industry: 'Tech', role: 'DevOps Engineer', keyword: 'GitOps', type: 'Methodology' },
+      { industry: 'Tech', role: 'DevOps Engineer', keyword: 'GitLab CI', type: 'Tool' },
+      { industry: 'Tech', role: 'DevOps Engineer', keyword: 'AWS', type: 'Cloud Platform' },
+      { industry: 'Tech', role: 'DevOps Engineer', keyword: 'Azure', type: 'Cloud Platform' },
+      { industry: 'Tech', role: 'DevOps Engineer', keyword: 'GCP', type: 'Cloud Platform' },
       { industry: 'Tech', role: 'DevOps Engineer', keyword: 'Monitoring', type: 'Skill' },
       { industry: 'Tech', role: 'DevOps Engineer', keyword: 'Logging', type: 'Skill' },
-      { industry: 'Tech', role: 'DevOps Engineer', keyword: 'ELK Stack', type: 'Tool' },
-      { industry: 'Tech', role: 'DevOps Engineer', keyword: 'Prometheus', type: 'Tool' },
-      { industry: 'Tech', role: 'DevOps Engineer', keyword: 'Grafana', type: 'Tool' },
+      { industry: 'Tech', role: 'DevOps Engineer', keyword: 'Alerting', type: 'Skill' },
 
       // Frontend Developer Keywords
       { industry: 'Tech', role: 'Frontend Developer', keyword: 'Frontend Development', type: 'Skill' },
@@ -146,31 +234,38 @@ export class TechKeywordParser {
       { industry: 'Tech', role: 'Backend Developer', keyword: 'Cloud Deployment', type: 'Skill' },
 
       // Cybersecurity Analyst Keywords
-      { industry: 'Tech', role: 'Cybersecurity Analyst', keyword: 'Cybersecurity', type: 'Skill' },
+      { industry: 'Tech', role: 'Cybersecurity Analyst', keyword: 'Network Security', type: 'Skill' },
       { industry: 'Tech', role: 'Cybersecurity Analyst', keyword: 'Threat Detection', type: 'Skill' },
       { industry: 'Tech', role: 'Cybersecurity Analyst', keyword: 'Incident Response', type: 'Skill' },
       { industry: 'Tech', role: 'Cybersecurity Analyst', keyword: 'Vulnerability Assessment', type: 'Skill' },
-      { industry: 'Tech', role: 'Cybersecurity Analyst', keyword: 'SIEM', type: 'Tool' },
-      { industry: 'Tech', role: 'Cybersecurity Analyst', keyword: 'IDS', type: 'Tool' },
-      { industry: 'Tech', role: 'Cybersecurity Analyst', keyword: 'IPS', type: 'Tool' },
-      { industry: 'Tech', role: 'Cybersecurity Analyst', keyword: 'Firewall Management', type: 'Skill' },
-      { industry: 'Tech', role: 'Cybersecurity Analyst', keyword: 'Malware Analysis', type: 'Skill' },
-      { industry: 'Tech', role: 'Cybersecurity Analyst', keyword: 'SOC Operations', type: 'Skill' },
       { industry: 'Tech', role: 'Cybersecurity Analyst', keyword: 'Penetration Testing', type: 'Skill' },
-      { industry: 'Tech', role: 'Cybersecurity Analyst', keyword: 'Risk Assessment', type: 'Skill' },
+      { industry: 'Tech', role: 'Cybersecurity Analyst', keyword: 'SIEM', type: 'Tool' },
+      { industry: 'Tech', role: 'Cybersecurity Analyst', keyword: 'Wireshark', type: 'Tool' },
+      { industry: 'Tech', role: 'Cybersecurity Analyst', keyword: 'Nmap', type: 'Tool' },
+      { industry: 'Tech', role: 'Cybersecurity Analyst', keyword: 'Metasploit', type: 'Tool' },
+      { industry: 'Tech', role: 'Cybersecurity Analyst', keyword: 'Firewall', type: 'Tool' },
+      { industry: 'Tech', role: 'Cybersecurity Analyst', keyword: 'IDS/IPS', type: 'Tool' },
+      { industry: 'Tech', role: 'Cybersecurity Analyst', keyword: 'Encryption', type: 'Skill' },
+      { industry: 'Tech', role: 'Cybersecurity Analyst', keyword: 'Authentication', type: 'Skill' },
+      { industry: 'Tech', role: 'Cybersecurity Analyst', keyword: 'Authorization', type: 'Skill' },
       { industry: 'Tech', role: 'Cybersecurity Analyst', keyword: 'Compliance', type: 'Skill' },
-      { industry: 'Tech', role: 'Cybersecurity Analyst', keyword: 'IAM', type: 'Technology' },
-      { industry: 'Tech', role: 'Cybersecurity Analyst', keyword: 'Encryption', type: 'Technology' },
-      { industry: 'Tech', role: 'Cybersecurity Analyst', keyword: 'TLS/SSL', type: 'Protocol' },
-      { industry: 'Tech', role: 'Cybersecurity Analyst', keyword: 'Security Architecture', type: 'Skill' },
-      { industry: 'Tech', role: 'Cybersecurity Analyst', keyword: 'GDPR', type: 'Regulation' },
-      { industry: 'Tech', role: 'Cybersecurity Analyst', keyword: 'HIPAA', type: 'Regulation' },
-      { industry: 'Tech', role: 'Cybersecurity Analyst', keyword: 'PCI-DSS', type: 'Standard' },
-      { industry: 'Tech', role: 'Cybersecurity Analyst', keyword: 'ISO 27001', type: 'Standard' },
-      { industry: 'Tech', role: 'Cybersecurity Analyst', keyword: 'NIST', type: 'Framework' },
-      { industry: 'Tech', role: 'Cybersecurity Analyst', keyword: 'CIS', type: 'Framework' },
 
-      // Add more roles and keywords as needed...
+      // Data Engineer Keywords
+      { industry: 'Tech', role: 'Data Engineer', keyword: 'Data Pipeline', type: 'Skill' },
+      { industry: 'Tech', role: 'Data Engineer', keyword: 'ETL/ELT', type: 'Skill' },
+      { industry: 'Tech', role: 'Data Engineer', keyword: 'Data Warehouse', type: 'Skill' },
+      { industry: 'Tech', role: 'Data Engineer', keyword: 'Data Lake', type: 'Skill' },
+      { industry: 'Tech', role: 'Data Engineer', keyword: 'Apache Airflow', type: 'Tool' },
+      { industry: 'Tech', role: 'Data Engineer', keyword: 'Apache Kafka', type: 'Tool' },
+      { industry: 'Tech', role: 'Data Engineer', keyword: 'Apache Spark', type: 'Tool' },
+      { industry: 'Tech', role: 'Data Engineer', keyword: 'Apache Hadoop', type: 'Tool' },
+      { industry: 'Tech', role: 'Data Engineer', keyword: 'Snowflake', type: 'Tool' },
+      { industry: 'Tech', role: 'Data Engineer', keyword: 'Databricks', type: 'Tool' },
+      { industry: 'Tech', role: 'Data Engineer', keyword: 'Data Modeling', type: 'Skill' },
+      { industry: 'Tech', role: 'Data Engineer', keyword: 'Data Quality', type: 'Skill' },
+      { industry: 'Tech', role: 'Data Engineer', keyword: 'Data Governance', type: 'Skill' },
+      { industry: 'Tech', role: 'Data Engineer', keyword: 'Real-time Processing', type: 'Skill' },
+      { industry: 'Tech', role: 'Data Engineer', keyword: 'Batch Processing', type: 'Skill' }
     ];
   }
 
