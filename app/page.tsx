@@ -154,6 +154,13 @@ export default function Home() {
   const [onetAnalysis, setOnetAnalysis] = useState<ONetKeywordAnalysis | null>(null);
   const [onetLoading, setOnetLoading] = useState(false);
 
+  // Feedback state
+  const [feedbackType, setFeedbackType] = useState('');
+  const [feedbackMessage, setFeedbackMessage] = useState('');
+  const [feedbackEmail, setFeedbackEmail] = useState('');
+  const [feedbackSubmitted, setFeedbackSubmitted] = useState(false);
+  const [showQuickFeedback, setShowQuickFeedback] = useState(false);
+
   // When industry changes, load the roles
   React.useEffect(() => {
     if (!industry) {
@@ -437,6 +444,12 @@ export default function Home() {
     setCustomRole('');
     setShowRoleSuggestions(false);
     setCurrentStep('context');
+  };
+
+  const handleFeedbackSubmit = () => {
+    // Implement feedback submission logic
+    console.log('Feedback submitted:', { feedbackType, feedbackMessage, feedbackEmail });
+    setFeedbackSubmitted(true);
   };
 
   const renderContextStep = () => (
@@ -1009,6 +1022,16 @@ export default function Home() {
                 Upgrade
               </button>
             </div>
+
+            {/* Quick Feedback Link */}
+            <div className="text-center mt-4">
+              <button
+                onClick={() => setShowQuickFeedback(true)}
+                className="text-slate-600 hover:text-slate-800 text-sm underline hover:no-underline transition-colors"
+              >
+                Missing your role? Give us feedback! 💡
+              </button>
+            </div>
               </>
             )}
 
@@ -1135,6 +1158,78 @@ export default function Home() {
                   >
                     Analyze Another Resume
                   </button>
+                </div>
+
+                {/* User Feedback System - MVP Feature */}
+                <div className="mt-8 p-6 bg-gradient-to-r from-slate-50 to-slate-100 rounded-2xl border border-slate-200">
+                  <div className="text-center mb-6">
+                    <h3 className="text-xl font-semibold text-slate-800 mb-2">Help Us Improve! 🚀</h3>
+                    <p className="text-slate-600">Your feedback helps us add missing roles and improve scoring accuracy</p>
+                  </div>
+                  
+                  <div className="space-y-4">
+                    {/* Feedback Type Selection */}
+                    <div>
+                      <label className="block text-sm font-medium text-slate-700 mb-2">What would you like to tell us?</label>
+                      <select 
+                        value={feedbackType} 
+                        onChange={(e) => setFeedbackType(e.target.value)}
+                        className="w-full px-4 py-3 border border-slate-300 rounded-xl focus:ring-2 focus:ring-purple-500 focus:border-transparent bg-white/80 backdrop-blur-sm"
+                      >
+                        <option value="">Select feedback type</option>
+                        <option value="missing-role">Missing Role/Job Title</option>
+                        <option value="scoring-issue">Scoring seems incorrect</option>
+                        <option value="keyword-suggestion">Keyword suggestions</option>
+                        <option value="feature-request">Feature request</option>
+                        <option value="bug-report">Bug report</option>
+                        <option value="other">Other</option>
+                      </select>
+                    </div>
+
+                    {/* Feedback Message */}
+                    <div>
+                      <label className="block text-sm font-medium text-slate-700 mb-2">Your feedback</label>
+                      <textarea
+                        value={feedbackMessage}
+                        onChange={(e) => setFeedbackMessage(e.target.value)}
+                        placeholder="Tell us what you need... (e.g., 'Need role: AI Research Scientist' or 'Scoring seems too low for my experience')"
+                        rows={4}
+                        className="w-full px-4 py-3 border border-slate-300 rounded-xl focus:ring-2 focus:ring-purple-500 focus:border-transparent bg-white/80 backdrop-blur-sm resize-none"
+                      />
+                    </div>
+
+                    {/* Contact Info (Optional) */}
+                    <div>
+                      <label className="block text-sm font-medium text-slate-700 mb-2">Contact info (optional)</label>
+                      <input
+                        type="email"
+                        value={feedbackEmail}
+                        onChange={(e) => setFeedbackEmail(e.target.value)}
+                        placeholder="your.email@example.com"
+                        className="w-full px-4 py-3 border border-slate-300 rounded-xl focus:ring-2 focus:ring-purple-500 focus:border-transparent bg-white/80 backdrop-blur-sm"
+                      />
+                      <p className="text-xs text-slate-500 mt-1">We'll notify you when we add your requested role</p>
+                    </div>
+
+                    {/* Submit Button */}
+                    <div className="text-center pt-2">
+                      <button
+                        onClick={handleFeedbackSubmit}
+                        disabled={!feedbackType || !feedbackMessage.trim()}
+                        className="bg-gradient-to-r from-indigo-600 to-purple-600 text-white py-3 px-8 rounded-xl hover:from-indigo-700 hover:to-purple-700 disabled:from-slate-400 disabled:to-slate-500 disabled:cursor-not-allowed transition-all duration-300 font-semibold shadow-lg hover:shadow-xl"
+                      >
+                        Submit Feedback
+                      </button>
+                    </div>
+
+                    {/* Success Message */}
+                    {feedbackSubmitted && (
+                      <div className="text-center p-4 bg-green-50 border border-green-200 rounded-xl">
+                        <p className="text-green-800 font-medium">🎉 Thank you for your feedback!</p>
+                        <p className="text-green-600 text-sm">We'll use this to improve DebX and add missing roles.</p>
+                      </div>
+                    )}
+                  </div>
                 </div>
               </div>
             )}
@@ -1424,6 +1519,84 @@ export default function Home() {
               <p className="text-sm text-gray-500">
                 💡 DebX analysis based on O*NET occupational database standards
               </p>
+            </div>
+          </div>
+        )}
+
+        {/* Quick Feedback Modal */}
+        {showQuickFeedback && (
+          <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
+            <div className="bg-white rounded-2xl p-6 max-w-md w-full max-h-[90vh] overflow-y-auto">
+              <div className="flex justify-between items-center mb-4">
+                <h3 className="text-xl font-semibold text-slate-800">Quick Feedback 💡</h3>
+                <button
+                  onClick={() => setShowQuickFeedback(false)}
+                  className="text-slate-400 hover:text-slate-600 transition-colors"
+                >
+                  <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                  </svg>
+                </button>
+              </div>
+
+              <div className="space-y-4">
+                <div>
+                  <label className="block text-sm font-medium text-slate-700 mb-2">What's missing?</label>
+                  <select 
+                    value={feedbackType} 
+                    onChange={(e) => setFeedbackType(e.target.value)}
+                    className="w-full px-4 py-3 border border-slate-300 rounded-xl focus:ring-2 focus:ring-purple-500 focus:border-transparent"
+                  >
+                    <option value="">Select feedback type</option>
+                    <option value="missing-role">Missing Role/Job Title</option>
+                    <option value="scoring-issue">Scoring seems incorrect</option>
+                    <option value="keyword-suggestion">Keyword suggestions</option>
+                    <option value="other">Other</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-sm font-medium text-slate-700 mb-2">Tell us more</label>
+                  <textarea
+                    value={feedbackMessage}
+                    onChange={(e) => setFeedbackMessage(e.target.value)}
+                    placeholder="e.g., 'Need role: AI Research Scientist' or 'Scoring seems too low'"
+                    rows={3}
+                    className="w-full px-4 py-3 border border-slate-300 rounded-xl focus:ring-2 focus:ring-purple-500 focus:border-transparent resize-none"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-sm font-medium text-slate-700 mb-2">Email (optional)</label>
+                  <input
+                    type="email"
+                    value={feedbackEmail}
+                    onChange={(e) => setFeedbackEmail(e.target.value)}
+                    placeholder="your.email@example.com"
+                    className="w-full px-4 py-3 border border-slate-300 rounded-xl focus:ring-2 focus:ring-purple-500 focus:border-transparent"
+                  />
+                  <p className="text-xs text-slate-500 mt-1">We'll notify you when we add your requested role</p>
+                </div>
+
+                <div className="flex space-x-3 pt-2">
+                  <button
+                    onClick={() => setShowQuickFeedback(false)}
+                    className="flex-1 px-4 py-3 border border-slate-300 text-slate-700 rounded-xl hover:bg-slate-50 transition-colors"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    onClick={() => {
+                      handleFeedbackSubmit();
+                      setShowQuickFeedback(false);
+                    }}
+                    disabled={!feedbackType || !feedbackMessage.trim()}
+                    className="flex-1 bg-gradient-to-r from-indigo-600 to-purple-600 text-white py-3 px-4 rounded-xl hover:from-indigo-700 hover:to-purple-700 disabled:from-slate-400 disabled:to-slate-500 disabled:cursor-not-allowed transition-all duration-300 font-semibold"
+                  >
+                    Submit
+                  </button>
+                </div>
+              </div>
             </div>
           </div>
         )}
