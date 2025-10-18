@@ -31,55 +31,55 @@ export class TechKeywordParser {
     if (this.isLoaded) return;
 
     try {
-      // Load keywords from the CSV files
-      const keywords = await this.loadCSVKeywords();
+      // Load keywords from the combined CSV database
+      const keywords = await this.loadCombinedKeywords();
       this.keywords = keywords;
       this.organizeByRole();
       this.isLoaded = true;
-      console.log(`Loaded ${this.keywords.length} tech keywords for ${Object.keys(this.roleKeywords).length} roles`);
+      console.log(`Loaded ${this.keywords.length} keywords across ${this.getUniqueIndustries().length} industries for ${Object.keys(this.roleKeywords).length} roles`);
     } catch (error) {
-      console.error('Error loading tech keywords:', error);
+      console.error('Error loading combined keywords:', error);
       throw error;
     }
   }
 
-  private async loadCSVKeywords(): Promise<TechKeyword[]> {
+  private async loadCombinedKeywords(): Promise<TechKeyword[]> {
     try {
-      // Load keywords from the actual CSV files
-      const csvFiles = [
-        'tech_keywords_phase1_day1.csv',
-        'tech_keywords_phase1_day2 (1).csv', 
-        'tech_keywords_additional_4000.csv'
-      ];
+      // Load keywords from the combined database (now in public folder)
+      const filePath = '/combined_keywords_database.csv';
+      console.log(`🔍 Attempting to load keywords from: ${filePath}`);
       
-      let allKeywords: TechKeyword[] = [];
+      const response = await fetch(filePath);
+      console.log(`📡 Response status: ${response.status} ${response.statusText}`);
       
-      for (const fileName of csvFiles) {
-        try {
-          const filePath = `ATS keyword file /Tech 6000 ATS keywords /${fileName}`;
-          const response = await fetch(filePath);
-          if (!response.ok) {
-            console.warn(`Could not load ${fileName}, skipping...`);
-            continue;
-          }
-          
-          const csvText = await response.text();
-          const keywords = this.parseCSV(csvText);
-          allKeywords = allKeywords.concat(keywords);
-          console.log(`Loaded ${keywords.length} keywords from ${fileName}`);
-        } catch (error) {
-          console.warn(`Error loading ${fileName}:`, error);
-        }
-      }
-      
-      if (allKeywords.length === 0) {
-        console.warn('No CSV files loaded, falling back to mock data');
+      if (!response.ok) {
+        console.warn(`❌ Could not load combined keywords database (${response.status}), falling back to mock data`);
         return this.getMockKeywords();
       }
       
-      return allKeywords;
+      const csvText = await response.text();
+      console.log(`📄 CSV loaded, length: ${csvText.length} characters`);
+      console.log(`📄 First 200 characters: ${csvText.substring(0, 200)}`);
+      
+      const keywords = this.parseCSV(csvText);
+      console.log(`🔑 Parsed ${keywords.length} keywords from CSV`);
+      
+      if (keywords.length === 0) {
+        console.warn('⚠️ Combined database is empty, falling back to mock data');
+        return this.getMockKeywords();
+      }
+      
+      // Log some sample keywords by industry
+      const industryCounts: { [key: string]: number } = {};
+      keywords.slice(0, 20).forEach(k => {
+        industryCounts[k.industry] = (industryCounts[k.industry] || 0) + 1;
+      });
+      console.log(`📊 Sample industry distribution:`, industryCounts);
+      
+      console.log(`✅ Successfully loaded ${keywords.length} keywords from combined database`);
+      return keywords;
     } catch (error) {
-      console.error('Error loading CSV keywords, falling back to mock data:', error);
+      console.error('❌ Error loading combined keywords database, falling back to mock data:', error);
       return this.getMockKeywords();
     }
   }
@@ -265,7 +265,19 @@ export class TechKeywordParser {
       { industry: 'Tech', role: 'Data Engineer', keyword: 'Data Quality', type: 'Skill' },
       { industry: 'Tech', role: 'Data Engineer', keyword: 'Data Governance', type: 'Skill' },
       { industry: 'Tech', role: 'Data Engineer', keyword: 'Real-time Processing', type: 'Skill' },
-      { industry: 'Tech', role: 'Data Engineer', keyword: 'Batch Processing', type: 'Skill' }
+      { industry: 'Tech', role: 'Data Engineer', keyword: 'Batch Processing', type: 'Skill' },
+
+      // Healthcare Keywords (Sample)
+      { industry: 'Healthcare', role: 'Registered Nurse (RN)', keyword: 'Patient Assessment', type: 'Skill' },
+      { industry: 'Healthcare', role: 'Registered Nurse (RN)', keyword: 'Epic EMR', type: 'Tool' },
+      { industry: 'Healthcare', role: 'Registered Nurse (RN)', keyword: 'RN License', type: 'Certification' },
+      { industry: 'Healthcare', role: 'Registered Nurse (RN)', keyword: 'BLS Certification', type: 'Certification' },
+      { industry: 'Healthcare', role: 'Registered Nurse (RN)', keyword: 'Patient Safety', type: 'Standard' },
+      { industry: 'Healthcare', role: 'Physician/Doctor', keyword: 'Medical Diagnosis', type: 'Skill' },
+      { industry: 'Healthcare', role: 'Physician/Doctor', keyword: 'Patient Care', type: 'Skill' },
+      { industry: 'Healthcare', role: 'Physician/Doctor', keyword: 'Medical Records', type: 'Skill' },
+      { industry: 'Healthcare', role: 'Medical Assistant', keyword: 'Vital Signs', type: 'Skill' },
+      { industry: 'Healthcare', role: 'Medical Assistant', keyword: 'Patient Preparation', type: 'Skill' }
     ];
   }
 
@@ -291,6 +303,10 @@ export class TechKeywordParser {
     return this.roleKeywords[role]?.keywords || [];
   }
 
+  public getKeywordsByRole(role: string): TechKeyword[] {
+    return this.keywords.filter(k => k.role === role);
+  }
+
   public getKeywordType(keyword: string, role: string): string {
     return this.roleKeywords[role]?.types[keyword] || 'Unknown';
   }
@@ -312,17 +328,61 @@ export class TechKeywordParser {
     return uniqueKeywords.size;
   }
 
-  public searchKeywords(query: string, role?: string): TechKeyword[] {
+  public getUniqueIndustries(): string[] {
+    const industries = new Set(this.keywords.map(k => k.industry));
+    return Array.from(industries);
+  }
+
+  public getKeywordsByIndustry(industry: string): TechKeyword[] {
+    return this.keywords.filter(k => k.industry === industry);
+  }
+
+  public getRolesByIndustry(industry: string): string[] {
+    const roles = new Set(this.keywords.filter(k => k.industry === industry).map(k => k.role));
+    return Array.from(roles);
+  }
+
+  public searchKeywords(query: string, role?: string, industry?: string): TechKeyword[] {
     const lowerQuery = query.toLowerCase();
     return this.keywords.filter(keyword => {
       const matchesQuery = keyword.keyword.toLowerCase().includes(lowerQuery) ||
                           keyword.role.toLowerCase().includes(lowerQuery) ||
                           keyword.type.toLowerCase().includes(lowerQuery);
       
+      let matchesFilters = true;
+      
       if (role) {
-        return matchesQuery && keyword.role === role;
+        matchesFilters = matchesFilters && keyword.role === role;
       }
-      return matchesQuery;
+      
+      if (industry) {
+        matchesFilters = matchesFilters && keyword.industry === industry;
+      }
+      
+      return matchesQuery && matchesFilters;
     });
+  }
+
+  public getIndustryStats(): { [industry: string]: { count: number; roles: number } } {
+    const stats: { [industry: string]: { count: number; roles: Set<string> } } = {};
+    
+    this.keywords.forEach(keyword => {
+      if (!stats[keyword.industry]) {
+        stats[keyword.industry] = { count: 0, roles: new Set<string>() };
+      }
+      stats[keyword.industry].count++;
+      stats[keyword.industry].roles.add(keyword.role);
+    });
+    
+    // Convert Sets to counts
+    const result: { [industry: string]: { count: number; roles: number } } = {};
+    Object.keys(stats).forEach(industry => {
+      result[industry] = {
+        count: stats[industry].count,
+        roles: stats[industry].roles.size
+      };
+    });
+    
+    return result;
   }
 }
