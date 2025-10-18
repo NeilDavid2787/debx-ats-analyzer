@@ -1,119 +1,105 @@
-# DebX Career Platform
+# DebX ATS Resume Analyzer
 
-<!-- Test comment for gpush alias -->
-
-[powered by Ivylead] • AI-Powered Career Tools
-
-A Chrome extension that helps job seekers optimize their resumes for Applicant Tracking Systems (ATS) with industry-specific keywords and insights.
+A professional ATS (Applicant Tracking System) resume analyzer that helps job seekers optimize their resumes for better job application success.
 
 ## 🚀 Features
 
-- **ATS Analysis**: Get instant ATS optimization scores
-- **Industry-Specific**: Tailored analysis for Tech, Finance, Healthcare, Management, Education, and other industries
-- **Role-Based**: 100+ job roles with specific keyword recommendations
-- **Experience Levels**: From Student/Fresher to Executive (12+ years)
-- **File Support**: PDF, DOCX, and TXT resume formats
-- **Quick Access**: Floating button on job-related websites
-- **Chrome Extension**: Works directly in your browser
+- **Realistic ATS Scoring**: Gate-based scoring system that mimics real ATS behavior
+- **Dynamic Keyword Analysis**: Extracts and matches keywords from job descriptions
+- **Boolean Logic Validation**: Checks for fundamental requirements (degree, experience, skills)
+- **Enhanced Keyword Matching**: Handles abbreviations, synonyms, and context-aware parsing
+- **ATS Compatibility Check**: Analyzes resume format for ATS-friendly structure
+- **Quantified Achievements**: Identifies and scores impact-driven accomplishments
+- **Experience Level Matching**: Aligns resume with job requirements
+- **Professional UI**: GPTZero-style design with glassmorphism effects
+- **Ad Integration**: Monetization-ready with strategic ad placements
+- **Feedback System**: Collects user feedback for continuous improvement
 
-## 📦 Installation
+## 🎯 How It Works
 
-### Method 1: Load Unpacked Extension (Development)
+1. **Upload Resume**: Support for PDF, DOCX, and TXT formats
+2. **Paste Job Description**: Analyze against specific job requirements
+3. **Select Experience Level**: Choose from Entry, Mid, Senior, or Executive
+4. **Get Analysis**: Receive comprehensive ATS score and recommendations
+5. **View Breakdown**: Detailed scoring across keywords, format, achievements, and experience
 
-1. **Download/Clone** this repository
-2. **Open Chrome** and go to `chrome://extensions/`
-3. **Enable Developer Mode** (toggle in top right)
-4. **Click "Load unpacked"** and select this folder
-5. **Pin the extension** to your toolbar for easy access
+## 🏗️ Technical Architecture
 
-### Method 2: Chrome Web Store (Coming Soon)
+- **Frontend**: Next.js 14 with React 18
+- **Styling**: Tailwind CSS with custom components
+- **File Processing**: Mammoth.js for DOCX, PDF.js for PDF files
+- **Scoring Engine**: Custom-built ATS simulation with realistic algorithms
+- **Deployment**: GitHub Actions CI/CD to Hostinger hosting
 
-- Extension will be available on Chrome Web Store
-- One-click installation with automatic updates
+## 📊 Scoring Methodology
 
-## 🎯 How to Use
+### Gate-Based System:
+- **Gate 0**: Boolean validation (degree, experience, critical skills)
+- **Gate 1**: Critical keyword matching
+- **Gate 2**: ATS format compatibility
+- **Gate 3**: Minimum keyword threshold
 
-### 1. **Click Extension Icon**
-- Click the DebX Analytics icon in your Chrome toolbar
-- Or use the floating "D" button on job-related websites
+### Weighted Scoring:
+- **Keywords**: 45% (critical 35%, skills 30%, important 25%, nice 10%)
+- **Format**: 25% (ATS compatibility)
+- **Achievements**: 15% (quantified impact)
+- **Experience**: 15% (level alignment)
 
-### 2. **Select Your Context**
-- Choose your **Industry** (Tech, Finance, Healthcare, etc.)
-- Select your **Experience Level** (Student to Executive)
-- Pick your **Role** (Software Engineer, Financial Analyst, etc.)
+## 🚀 Deployment
 
-### 3. **Upload Resume**
-- Upload your resume (PDF, DOCX, or TXT)
-- Click "Analyze Resume"
-
-### 4. **Get Results**
-- Receive your ATS optimization score
-- See industry-specific insights
-- Get recommendations for improvement
-
-## 🏗️ Extension Structure
-
-```
-debx-analytics-extension/
-├── manifest.json          # Extension configuration
-├── popup.html            # Main popup interface
-├── popup.js              # Popup functionality
-├── background.js         # Service worker
-├── content.js            # Content script for web pages
-├── icons/                # Extension icons (16x16 to 128x128)
-└── README.md             # This file
+### Development:
+```bash
+npm run dev
 ```
 
-## 🔧 Technical Details
+### Production Build:
+```bash
+npm run build
+npm start
+```
 
-- **Manifest Version**: 3 (Latest Chrome extension standard)
-- **Permissions**: `activeTab`, `storage`
-- **Content Scripts**: Automatically injects on job-related pages
-- **Background Service Worker**: Handles extension lifecycle and messaging
-- **Storage**: Local storage for user preferences and usage stats
+### GitHub Actions:
+- Automatic deployment to Hostinger
+- CI/CD pipeline with testing
+- Version control and rollback capability
 
-## 🎨 UI Features
+## 💰 Monetization
 
-- **Clean Design**: Modern, professional interface
-- **Responsive Layout**: Optimized for extension popup (400x600px)
-- **Tailwind CSS**: Utility-first styling framework
-- **Gradient Header**: Beautiful blue-to-purple gradient
-- **Interactive Elements**: Hover effects and smooth transitions
+- **Ad Integration**: Strategic ad placements throughout the app
+- **Forced Ad Views**: 5-second ad timer before analysis
+- **Multiple Ad Networks**: Google AdSense, Media.net, PropellerAds
+- **Revenue Tracking**: Analytics and performance monitoring
 
-## 📊 ATS Analysis Algorithm
+## 📈 Analytics & Feedback
 
-The extension analyzes resumes based on:
+- **User Feedback**: Comprehensive feedback collection system
+- **Performance Metrics**: Page load speed, user engagement
+- **Error Monitoring**: Real-time error tracking and alerts
+- **A/B Testing**: Optimize ad placement and user experience
 
-- **Word Count**: Optimal length for ATS systems
-- **Contact Information**: Email, phone, location
-- **Experience Section**: Work history and achievements
-- **Education**: Degrees, certifications, institutions
-- **Skills**: Technical and soft skills
-- **Industry Keywords**: Role-specific terminology
-- **Action Verbs**: Powerful, quantifiable language
+## 🔧 Configuration
 
-## 🚀 Future Enhancements
+### Environment Variables:
+```env
+NODE_ENV=production
+NEXT_PUBLIC_SITE_URL=https://debx.ai
+```
 
-- **Premium Features**: Detailed keyword analysis, industry insights
-- **Resume Builder**: Create ATS-optimized resumes
-- **Job Matching**: Match resume to job descriptions
-- **Analytics Dashboard**: Track improvement over time
-- **Integration**: Connect with job boards and ATS systems
+### Ad Network Setup:
+- Google AdSense integration
+- Multiple ad placement strategies
+- Revenue optimization techniques
+
+## 📄 License
+
+This project is proprietary software. All rights reserved.
 
 ## 🤝 Support
 
 - **Issues**: Report bugs via GitHub Issues
 - **Features**: Request new features via GitHub Discussions
-- **Email**: support@debxanalytics.com
-
-## 📄 License
-
-This project is proprietary software owned by Ivylead. All rights reserved.
-
-## 🏢 About
-
-**DebX Analytics** is a product of **Ivylead**, dedicated to helping job seekers succeed in the competitive job market through intelligent resume optimization and ATS analysis.
+- **Feedback**: Built-in feedback system in the application
 
 ---
 
-**Made with ❤️ by the Ivylead Team**
+**Made with ❤️ for job seekers worldwide**
