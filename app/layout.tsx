@@ -5,8 +5,8 @@ import './globals.css'
 const inter = Inter({ subsets: ['latin'] })
 
 export const metadata: Metadata = {
-  title: 'Resume ATS Analyzer',
-  description: 'Upload your resume and get an instant ATS optimization score',
+  title: 'DebX - Smart ATS Resume Analyzer',
+  description: 'Optimize your resume for ATS systems with realistic scoring and actionable recommendations.',
 }
 
 export default function RootLayout({
